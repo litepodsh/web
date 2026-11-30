@@ -23,6 +23,9 @@ export const installCommands = {
   next: "curl -fsSL https://litepod.sh/install.sh | bash -s -- --next",
 };
 
+// Chunks a command may wrap between on narrow cards: before the URL and before the pipe.
+export const commandParts = (command) => command.split(/ (?=https:|\|)/);
+
 export const locales = {
   en: {
     languageName: "ES",

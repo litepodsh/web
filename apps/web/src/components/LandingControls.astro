@@ -215,7 +215,15 @@ channelButtons.forEach((button) =>
 		channelButtons.forEach((other) =>
 			other.setAttribute("aria-pressed", String(other.dataset.channel === channel)),
 		);
-		if (installText) installText.textContent = installCommands[channel];
+		if (installText)
+			installText.replaceChildren(
+				...installCommands[channel].split(/ (?=https:|\|)/).flatMap((part, i) => {
+					const chunk = document.createElement("span");
+					chunk.className = "whitespace-nowrap";
+					chunk.textContent = part;
+					return i ? [" ", chunk] : [chunk];
+				}),
+			);
 		if (nextNote) nextNote.hidden = channel !== "next";
 	}),
 );
