@@ -161,6 +161,9 @@ const applyLocale = () => {
 		const value = message(node.dataset.i18n);
 		if (typeof value === "string") node.textContent = value;
 	});
+	const infisicalGuide = document.querySelector<HTMLAnchorElement>("[data-infisical-guide]");
+	if (infisicalGuide) infisicalGuide.href = `https://docs.litepod.sh/${locale}/infisical`;
+
 	setBenefits();
 	setMedia();
 	window.dispatchEvent(new CustomEvent("litepod:locale", { detail: locale }));

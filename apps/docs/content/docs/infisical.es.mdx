@@ -1,0 +1,55 @@
+---
+title: Infisical
+description: Configura Infisical como fuente de secretos de runtime para despliegues locales de imágenes en Litepod.
+---
+
+Usa Infisical para inyectar secretos en despliegues locales de imágenes, incluidos los builds de Git que usan ese flujo.
+
+## Crea una identidad de máquina
+
+Configura una Machine Identity en Infisical con Universal Auth y permiso de lectura sobre el proyecto, el entorno y la carpeta donde están los secretos.
+
+## Registra el proveedor
+
+La API de la organización expone estas operaciones bajo `/api/v1/organizations/{organization_id}/secret-providers`.
+
+| Método | Ruta | Operación |
+| --- | --- | --- |
+| POST | `/test` | Verifica las credenciales y lee el secreto de prueba |
+| POST | Ruta base | Verifica la conexión y registra el proveedor con sus permisos |
+| GET | Ruta base | Lista los identificadores, alias y tipos de proveedor |
+| DELETE | `/{provider_id}` | Elimina el proveedor y sus permisos |
+
+Usa una credencial con permiso para administrar la organización. Envía los campos de conexión a `/test` e incluye `alias` y `grants` al registrar el proveedor. Si omites `environment_id` o envías `null`, el permiso cubre todos los entornos del proyecto de Litepod.
+
+```json
+{
+  "alias": "infisical-prod",
+  "base_url": "https://app.infisical.com",
+  "client_id": "<machine-identity-client-id>",
+  "client_secret": "<machine-identity-client-secret>",
+  "project_id": "<infisical-project-id>",
+  "environment_slug": "prod",
+  "base_path": "/backend",
+  "test_selector": "DB_PASSWORD",
+  "grants": [
+    {
+      "project_id": "<litepod-project-id>",
+      "environment_id": "<litepod-environment-id>"
+    }
+  ]
+}
+```
+
+Para una instancia propia, añade su origen HTTPS a `LITEPOD_INFISICAL_ALLOWED_ORIGINS` en el proceso de la API de Litepod. Separa los orígenes con comas.
+
+## Referencia un secreto
+
+Usa la referencia como valor completo de una variable de entorno de runtime.
+
+```dotenv
+DB_PASSWORD=${{vault.infisical-prod.DB_PASSWORD}}
+PAYMENTS_TOKEN=${{vault.infisical-prod.payments/API_TOKEN}}
+```
+
+Las rutas son relativas a la carpeta base del proveedor. Vuelve a desplegar la aplicación para usar un valor rotado. Podman recibe los valores resueltos como variables de entorno, visibles para quienes pueden inspeccionar el contenedor.

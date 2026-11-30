@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-02T04:23:36Z",
+  "title": "Design System: Litepod Landing",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Signal Oxide",
+        "canonical": "#d4410b",
+        "cssVariable": "--lp-accent",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.100 36.8)",
+          "oklch(26.4% 0.163 36.8)",
+          "oklch(37.9% 0.190 36.8)",
+          "oklch(49.3% 0.190 36.8)",
+          "oklch(60.7% 0.190 36.8)",
+          "oklch(72.1% 0.169 36.8)",
+          "oklch(83.6% 0.109 36.8)",
+          "oklch(95.0% 0.034 36.8)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Signal Oxide (dark)",
+        "canonical": "#ff6a1f",
+        "cssVariable": "--lp-accent",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.103 42.5)",
+          "oklch(26.4% 0.168 42.5)",
+          "oklch(37.9% 0.190 42.5)",
+          "oklch(49.3% 0.190 42.5)",
+          "oklch(60.7% 0.190 42.5)",
+          "oklch(72.1% 0.175 42.5)",
+          "oklch(83.6% 0.112 42.5)",
+          "oklch(95.0% 0.036 42.5)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Accent Ink",
+        "canonical": "#ffffff",
+        "cssVariable": "--lp-accent-ink",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "primary",
+        "displayName": "Accent Ink (dark)",
+        "canonical": "#140700",
+        "cssVariable": "--lp-accent-ink",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.017 62.9)",
+          "oklch(26.4% 0.028 62.9)",
+          "oklch(37.9% 0.033 62.9)",
+          "oklch(49.3% 0.033 62.9)",
+          "oklch(60.7% 0.033 62.9)",
+          "oklch(72.1% 0.030 62.9)",
+          "oklch(83.6% 0.019 62.9)",
+          "oklch(95.0% 0.006 62.9)"
+        ]
+      },
+      "label-ink": {
+        "role": "primary",
+        "displayName": "Label Oxide",
+        "canonical": "#b83a00",
+        "cssVariable": "--lp-label-ink",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.089 38.5)",
+          "oklch(26.4% 0.145 38.5)",
+          "oklch(37.9% 0.171 38.5)",
+          "oklch(49.3% 0.171 38.5)",
+          "oklch(60.7% 0.171 38.5)",
+          "oklch(72.1% 0.151 38.5)",
+          "oklch(83.6% 0.097 38.5)",
+          "oklch(95.0% 0.031 38.5)"
+        ]
+      },
+      "label-ink-dark": {
+        "role": "primary",
+        "displayName": "Label Oxide (dark)",
+        "canonical": "#ff6a1f",
+        "cssVariable": "--lp-label-ink",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.103 42.5)",
+          "oklch(26.4% 0.168 42.5)",
+          "oklch(37.9% 0.190 42.5)",
+          "oklch(49.3% 0.190 42.5)",
+          "oklch(60.7% 0.190 42.5)",
+          "oklch(72.1% 0.175 42.5)",
+          "oklch(83.6% 0.112 42.5)",
+          "oklch(95.0% 0.036 42.5)"
+        ]
+      },
+      "ok": {
+        "role": "secondary",
+        "displayName": "Healthy Green",
+        "canonical": "#24704c",
+        "cssVariable": "--lp-ok",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.049 159.0)",
+          "oklch(26.4% 0.080 159.0)",
+          "oklch(37.9% 0.095 159.0)",
+          "oklch(49.3% 0.095 159.0)",
+          "oklch(60.7% 0.095 159.0)",
+          "oklch(72.1% 0.083 159.0)",
+          "oklch(83.6% 0.054 159.0)",
+          "oklch(95.0% 0.017 159.0)"
+        ]
+      },
+      "ok-dark": {
+        "role": "secondary",
+        "displayName": "Healthy Green (dark)",
+        "canonical": "#5fbf8f",
+        "cssVariable": "--lp-ok",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.061 159.8)",
+          "oklch(26.4% 0.099 159.8)",
+          "oklch(37.9% 0.116 159.8)",
+          "oklch(49.3% 0.116 159.8)",
+          "oklch(60.7% 0.116 159.8)",
+          "oklch(72.1% 0.102 159.8)",
+          "oklch(83.6% 0.066 159.8)",
+          "oklch(95.0% 0.021 159.8)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#fafafa",
+        "cssVariable": "--lp-bg",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Canvas (dark)",
+        "canonical": "#000000",
+        "cssVariable": "--lp-bg",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "cssVariable": "--lp-surface",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface (dark)",
+        "canonical": "#111111",
+        "cssVariable": "--lp-surface",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#ffffff",
+        "cssVariable": "--lp-raised",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Raised (dark)",
+        "canonical": "#1a1a1a",
+        "cssVariable": "--lp-raised",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "deep": {
+        "role": "neutral",
+        "displayName": "Recess",
+        "canonical": "#f0f0f0",
+        "cssVariable": "--lp-deep",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "deep-dark": {
+        "role": "neutral",
+        "displayName": "Recess (dark)",
+        "canonical": "#0a0a0a",
+        "cssVariable": "--lp-deep",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f0f0f",
+        "cssVariable": "--lp-ink",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#ffffff",
+        "cssVariable": "--lp-ink",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#5e5e5e",
+        "cssVariable": "--lp-muted",
+        "theme": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted (dark)",
+        "canonical": "#b0b0b0",
+        "cssVariable": "--lp-muted",
+        "theme": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The hero headline figure only: always 63 MB."
+      },
+      "headline-hero": {
+        "displayName": "Headline, hero",
+        "purpose": "The page h1, subordinate to the figure."
+      },
+      "headline-section": {
+        "displayName": "Headline, section",
+        "purpose": "Every section h2 on neutrals."
+      },
+      "headline-close": {
+        "displayName": "Headline, close",
+        "purpose": "The Cloud close h2 on the accent field only."
+      },
+      "headline-sub": {
+        "displayName": "Headline, sub",
+        "purpose": "A subsection h3 inside a section."
+      },
+      "metric-value": {
+        "displayName": "Metric value",
+        "purpose": "Metric readings in Geist with tabular figures."
+      },
+      "title-card": {
+        "displayName": "Title, card",
+        "purpose": "Headlines inside cards."
+      },
+      "title-row": {
+        "displayName": "Title, row",
+        "purpose": "Deployment type rows, stack rows, server modes, and benefits."
+      },
+      "body-lead": {
+        "displayName": "Body, lead",
+        "purpose": "Hero intro and Cloud close body."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Muted body copy on neutrals, 32 to 36rem."
+      },
+      "body-card": {
+        "displayName": "Body, card",
+        "purpose": "Body copy inside cards."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "The RAM caption and supporting lines."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Button labels."
+      },
+      "nav": {
+        "displayName": "Navigation",
+        "purpose": "Header links."
+      },
+      "segment-value": {
+        "displayName": "Segment value",
+        "purpose": "Scale bar readings, 0.8125rem below sm."
+      },
+      "command-mono": {
+        "displayName": "Command",
+        "purpose": "The install command."
+      },
+      "label-mono": {
+        "displayName": "Label, mono",
+        "purpose": "Scale bar names on phones, the language switch, footer metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hairline-ring",
+        "value": "inset 0 0 0 1px color-mix(in oklch, var(--lp-ink) 10%, transparent)",
+        "purpose": "Chips, ticks, the theme toggle, framed screenshots, and the selected deployment row."
+      },
+      {
+        "name": "button-primary",
+        "value": "inset 1px 1px 0 rgb(255 255 255 / 0.22), inset -1px -1px 0 rgb(0 0 0 / 0.14), 0 1px 2px color-mix(in oklch, var(--lp-shadow) calc(14% * var(--lp-shadow-strength)), transparent), 0 0.75rem 1.5rem -0.75rem color-mix(in oklch, var(--lp-accent) 70%, transparent)",
+        "purpose": "Primary button at rest. Active: inset 0 1px 2px rgb(0 0 0 / 0.18)."
+      },
+      {
+        "name": "button-ink",
+        "value": "inset 1px 1px 0 rgb(255 255 255 / 0.14), inset -1px -1px 0 rgb(0 0 0 / 0.2), 0 1px 2px color-mix(in oklch, var(--lp-shadow) calc(14% * var(--lp-shadow-strength)), transparent)",
+        "purpose": "Ink button at rest. Active: inset 0 1px 2px rgb(0 0 0 / 0.2)."
+      },
+      {
+        "name": "capsule-indicator",
+        "value": "inset 0 0 0 1px color-mix(in oklch, var(--lp-ink) 10%, transparent), 0 4px 12px -4px color-mix(in oklch, var(--lp-shadow) calc(18% * var(--lp-shadow-strength)), transparent)",
+        "purpose": "The sliding tab indicator only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-lp",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Default easing for state changes, reveals, and the segment wipe."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.3, 1.25, 0.4, 1)",
+        "purpose": "Sliding indicators and logo hovers."
+      },
+      {
+        "name": "state",
+        "value": "200ms to 300ms",
+        "purpose": "Hover, press, and color changes."
+      },
+      {
+        "name": "panel-swap",
+        "value": "500ms",
+        "purpose": "Deployment panel swaps."
+      },
+      {
+        "name": "rise",
+        "value": "rise 900ms ease-lp both (translateY 1.25rem, no opacity)",
+        "purpose": "The hero figure. Holds the LCP, so it never starts transparent."
+      },
+      {
+        "name": "header-state",
+        "value": "250ms ease-lp on background-color and border-color",
+        "purpose": "Header leaving or entering the field."
+      },
+      {
+        "name": "hero-segment",
+        "value": "clip-path inset(0 100% 0 0) to inset(0), 900ms ease-lp, delays 200ms + 130ms per index",
+        "purpose": "Scale bar wipe. Removed under reduced motion."
+      },
+      {
+        "name": "scroll-reveal",
+        "value": "900ms ease-lp, translateY 2.5rem, blur 6px, 90ms stagger",
+        "purpose": "Sections below the hero, gated on .js."
+      },
+      {
+        "name": "breathe",
+        "value": "breathe 2.4s ease-lp infinite",
+        "purpose": "Status dots only."
+      },
+      {
+        "name": "theme-transition",
+        "value": "650ms circular clip-path view transition",
+        "purpose": "Theme toggle."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Field Button",
+      "kind": "button",
+      "refersTo": "button-field",
+      "description": "The field CTA: inverted and flat, on the accent field only.",
+      "html": "<div class=\"ds-field\"><a class=\"ds-btn-field\" href=\"#\">Try Cloud<svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M5 11 11 5M5.5 5H11v5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a></div>",
+      "css": ".ds-field { background: var(--lp-accent); color: var(--lp-accent-ink); padding: 1.5rem; } .ds-btn-field { display: inline-flex; align-items: center; gap: .75rem; height: 3rem; padding: 0 1.25rem; border-radius: .75rem; font: 600 .9375rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; text-decoration: none; transition: transform 300ms var(--lp-ease); background: var(--lp-accent-ink); color: var(--lp-accent); } .ds-btn-field svg { transition: transform 300ms var(--lp-ease); } .ds-btn-field:hover svg { transform: translate(2px, -1px) scale(1.05); } .ds-btn-field:hover { transform: translateY(-1px); } .ds-btn-field:active { transform: scale(.98); } .ds-btn-field:focus-visible { outline: 2px solid var(--lp-accent-ink); outline-offset: 3px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "One per section on neutrals. Oxide fill with a faint top light and a fine bevel.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Start on Litepod Cloud<svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M5 11 11 5M5.5 5H11v5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: .75rem; height: 3rem; padding: 0 1.25rem; border-radius: .75rem; font: 600 .9375rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; text-decoration: none; transition: transform 300ms var(--lp-ease); background-color: var(--lp-accent); background-image: linear-gradient(180deg, color-mix(in oklch, var(--lp-accent) 88%, white), var(--lp-accent)); color: var(--lp-accent-ink); box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.22), inset -1px -1px 0 rgb(0 0 0 / 0.14), 0 1px 2px color-mix(in oklch, var(--lp-shadow) calc(14% * var(--lp-shadow-strength)), transparent), 0 0.75rem 1.5rem -0.75rem color-mix(in oklch, var(--lp-accent) 70%, transparent); } .ds-btn-primary svg { transition: transform 300ms var(--lp-ease); } .ds-btn-primary:hover svg { transform: translate(2px, -1px) scale(1.05); } .ds-btn-primary:hover { transform: translateY(-1px); } .ds-btn-primary:active { transform: scale(.98); } .ds-btn-primary:active { box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18); } .ds-btn-primary:focus-visible { outline: 2px solid color-mix(in oklch, var(--lp-accent) 70%, transparent); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "The alternative beside a primary path, such as self-hosting.",
+      "html": "<a class=\"ds-btn-ink\" href=\"#\">Open the catalog<svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M5 11 11 5M5.5 5H11v5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-btn-ink { display: inline-flex; align-items: center; gap: .75rem; height: 3rem; padding: 0 1.25rem; border-radius: .75rem; font: 600 .9375rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; text-decoration: none; transition: transform 300ms var(--lp-ease); height: 2.75rem; font-size: .875rem; letter-spacing: -.01em; background: var(--lp-ink); color: var(--lp-bg); box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.14), inset -1px -1px 0 rgb(0 0 0 / 0.2), 0 1px 2px color-mix(in oklch, var(--lp-shadow) calc(14% * var(--lp-shadow-strength)), transparent); } .ds-btn-ink svg { transition: transform 300ms var(--lp-ease); } .ds-btn-ink:hover svg { transform: translate(2px, -1px) scale(1.05); } .ds-btn-ink:hover { transform: translateY(-1px); } .ds-btn-ink:active { transform: scale(.98); } .ds-btn-ink:active { box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2); } .ds-btn-ink:focus-visible { outline: 2px solid color-mix(in oklch, var(--lp-accent) 70%, transparent); outline-offset: 3px; }"
+    },
+    {
+      "name": "Headline Figure",
+      "kind": "custom",
+      "refersTo": "figure",
+      "description": "The hero headline. Always 63 MB.",
+      "html": "<div class=\"ds-field\"><p class=\"ds-figure\">63<span>MB</span></p></div>",
+      "css": ".ds-field { background: var(--lp-accent); color: var(--lp-accent-ink); padding: 1.5rem; } .ds-figure { margin: 0 0 0 -.04em; display: flex; align-items: baseline; gap: .08em; font: 560 clamp(7.5rem, min(27vw, 34svh), 20rem)/.82 \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .ds-figure span { font-size: .42em; font-weight: 500; }"
+    },
+    {
+      "name": "Scale Bar",
+      "kind": "custom",
+      "refersTo": "scale-segment",
+      "description": "Three measured containers. Each grid track is the measured MB, so widths stay to scale.",
+      "html": "<div class=\"ds-field\"><ul class=\"ds-bar\"><li><span>caddy</span><b>24.7 MB</b></li><li><span>dragonfly</span><b>21.82 MB</b></li><li><span>api</span><b>16.21 MB</b></li></ul><p class=\"ds-caption\">RAM on a fresh install, measured with podman stats.</p></div>",
+      "css": ".ds-field { background: var(--lp-accent); color: var(--lp-accent-ink); padding: 1.5rem; } .ds-bar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 24.7fr 21.82fr 16.21fr; gap: 1px; overflow: hidden; border-radius: .4rem; } .ds-bar li { min-width: 0; height: 5rem; padding: .75rem .875rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--lp-accent-ink); color: var(--lp-accent); font: 400 .75rem/1 \"Commit Mono\", ui-monospace, \"SF Mono\", monospace; white-space: nowrap; } .ds-bar b { font-weight: 400; font-size: 1.25rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .ds-caption { margin: .625rem 0 0; font: 500 .875rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Install Command",
+      "kind": "custom",
+      "refersTo": "command-mono",
+      "description": "A hairline command field on the hero, with a compact copy button.",
+      "html": "<div class=\"ds-field\"><div class=\"ds-command\"><code><span>$ </span>curl -fsSL https://litepod.sh/install.sh | bash</code><button type=\"button\" class=\"ds-copy\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><rect x=\"5.5\" y=\"5.5\" width=\"8\" height=\"8\" rx=\"2\"/><path d=\"M10.5 3.5v-.25A1.25 1.25 0 0 0 9.25 2h-6A1.25 1.25 0 0 0 2 3.25v6c0 .69.56 1.25 1.25 1.25h.25\"/></svg>Copy</button></div></div>",
+      "css": ".ds-field { background: var(--lp-accent); color: var(--lp-accent-ink); padding: 1.5rem; } .ds-command { display: flex; align-items: center; gap: .5rem; max-width: 33rem; padding: .375rem .375rem .375rem 1rem; border: 1px solid color-mix(in srgb, var(--lp-accent-ink) 35%, transparent); border-radius: .75rem; } .ds-command code { min-width: 0; overflow-x: auto; font: 400 .75rem \"Commit Mono\", ui-monospace, \"SF Mono\", monospace; white-space: nowrap; scrollbar-width: none; } .ds-command code span { user-select: none; } .ds-copy { margin-left: auto; display: inline-flex; align-items: center; gap: .375rem; flex-shrink: 0; height: 2rem; padding: 0 .75rem; border: 0; border-radius: .5rem; background: var(--lp-accent-ink); color: var(--lp-accent); font: 500 .75rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; transition: transform 300ms var(--lp-ease); } .ds-copy:hover { transform: translateY(-1px); } .ds-copy:active { transform: scale(.96); } .ds-copy:focus-visible { outline: 2px solid var(--lp-accent-ink); outline-offset: 3px; }"
+    },
+    {
+      "name": "Hairline Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One Surface container with a hairline at 1rem, shown on a band ground.",
+      "html": "<div class=\"ds-band\"><article class=\"ds-card\"><h3>Bring your own server.</h3><p>Install on any VPS you control.</p></article></div>",
+      "css": ".ds-band { padding: 1.5rem; background: color-mix(in oklch, var(--lp-deep) 55%, var(--lp-bg)); } .ds-card { padding: 2rem; border: 1px solid color-mix(in oklch, var(--lp-ink) 10%, transparent); border-radius: 1rem; background: var(--lp-surface); color: var(--lp-ink); } .ds-card h3 { margin: 0; font: 560 1.5rem/1.15 \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.04em; } .ds-card p { margin: .75rem 0 0; color: var(--lp-muted); font: 400 .9375rem/1.55 \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "Healthy or live state only.",
+      "html": "<span class=\"ds-badge\"><i></i>Now open</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .5rem; border: 1px solid color-mix(in srgb, var(--lp-ok) 25%, transparent); border-radius: .5rem; background: color-mix(in srgb, var(--lp-ok) 10%, transparent); color: var(--lp-ok); font: 400 .625rem \"Commit Mono\", ui-monospace, \"SF Mono\", monospace; } .ds-badge i { width: .375rem; height: .375rem; border-radius: 9999px; background: var(--lp-ok); } @media (prefers-reduced-motion: no-preference) { .ds-badge i { animation: ds-breathe 2.4s var(--lp-ease) infinite; } } @keyframes ds-breathe { 50% { opacity: .45; transform: scale(.82); } }"
+    },
+    {
+      "name": "Flat Header",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "A flat full-width bar with plain links. Transparent with field ink over the accent hero.",
+      "html": "<nav class=\"ds-header\"><a class=\"ds-brand\" href=\"#\">litepod</a><a class=\"ds-link\" href=\"#\">Templates</a><a class=\"ds-link\" href=\"#\">Docs</a><a class=\"ds-header-cta\" href=\"#\">Try Cloud<svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M5 11 11 5M5.5 5H11v5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a></nav>",
+      "css": ".ds-header { display: flex; align-items: center; gap: .5rem; height: 4rem; padding: 0 1.5rem; border-bottom: 1px solid color-mix(in oklch, var(--lp-ink) 10%, transparent); background: var(--lp-bg); color: var(--lp-ink); } .ds-brand { margin-right: 1rem; color: inherit; text-decoration: none; font: 600 .875rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.04em; } .ds-link { padding: .375rem .75rem; border-radius: .5rem; color: var(--lp-muted); text-decoration: none; font: 500 .875rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; transition: color 300ms var(--lp-ease); } .ds-link:hover { color: var(--lp-ink); } .ds-link:focus-visible, .ds-header-cta:focus-visible { outline: 2px solid color-mix(in oklch, var(--lp-accent) 70%, transparent); outline-offset: 3px; } .ds-header-cta { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; height: 2.25rem; padding: 0 .875rem; border-radius: .5625rem; background-color: var(--lp-accent); background-image: linear-gradient(180deg, color-mix(in oklch, var(--lp-accent) 88%, white), var(--lp-accent)); color: var(--lp-accent-ink); text-decoration: none; font: 600 .8125rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.01em; box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.22), inset -1px -1px 0 rgb(0 0 0 / 0.14), 0 1px 2px color-mix(in oklch, var(--lp-shadow) calc(14% * var(--lp-shadow-strength)), transparent), 0 0.75rem 1.5rem -0.75rem color-mix(in oklch, var(--lp-accent) 70%, transparent); transition: transform 300ms var(--lp-ease); } .ds-header-cta:active { transform: scale(.98); }"
+    },
+    {
+      "name": "Capsule Tabs",
+      "kind": "nav",
+      "description": "A hairline pill track with a raised selected state.",
+      "html": "<div class=\"ds-capsule\" role=\"tablist\" aria-label=\"Product screens\"><button type=\"button\" role=\"tab\" aria-selected=\"true\">Overview</button><button type=\"button\" role=\"tab\" aria-selected=\"false\">Deployments</button><button type=\"button\" role=\"tab\" aria-selected=\"false\">Metrics</button></div>",
+      "css": ".ds-capsule { display: inline-flex; gap: .125rem; padding: .25rem; border: 1px solid color-mix(in srgb, var(--lp-ink) 9%, transparent); border-radius: 9999px; background: color-mix(in srgb, var(--lp-deep) 70%, transparent); } .ds-capsule button { height: 2.25rem; padding: 0 1rem; border: 0; border-radius: 9999px; background: transparent; color: var(--lp-muted); font: 500 .8125rem \"Geist Variable\", Geist, Satoshi, ui-sans-serif, system-ui, sans-serif; transition: color 200ms var(--lp-ease), transform 200ms var(--lp-ease); } .ds-capsule button:hover { color: var(--lp-ink); } .ds-capsule button:active { transform: scale(.98); } .ds-capsule button:focus-visible { outline: 2px solid color-mix(in oklch, var(--lp-accent) 70%, transparent); outline-offset: 3px; } .ds-capsule button[aria-selected=true] { background: var(--lp-raised); color: var(--lp-ink); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lp-ink) 10%, transparent), 0 4px 12px -4px color-mix(in oklch, var(--lp-shadow) calc(18% * var(--lp-shadow-strength)), transparent); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Measured Field",
+    "overview": "The site opens on one fact at full volume: 63 MB, set huge on a full-bleed Signal Oxide field, with the three containers behind that number drawn to scale directly beneath it. The field is the system's one loud gesture. It earns that volume because the number is measured and the bar is true to scale, so the page's largest element is also its most literal.\n\nBelow the field the page is flat and plain: single hairline cards on neutrals, alternating full-bleed bands, and hairline rows. The landing runs hero, metrics, operating paths, deploy, templates, servers, showcase, demo, then a closing Cloud field. The color tokens match the Litepod console at `litepod/apps/ui/DESIGN.md`, but the landing no longer uses the console's relief or double bezel.\n\nThe site runs dark by default and supports light. Every color role therefore has a light and a dark value, and the accent and its ink swap together. The binding brand constraints come from the owner: orange stays the brand color, and gradients are allowed only when subtle.",
+    "keyCharacteristics": [
+      "A full-bleed accent field at the top and again at the Cloud close, with neutral sections between them.",
+      "A to-scale bar in which width encodes measured memory.",
+      "A flat full-width header that is transparent over the field.",
+      "Single hairline cards at 1rem, never nested in a tray.",
+      "Controls at .75rem with a bare trailing arrow.",
+      "Full-bleed alternate bands instead of decorative texture.",
+      "Geist for words at a tight, medium weight. Commit Mono for what a machine measured or runs."
+    ],
+    "rules": [
+      {
+        "name": "The Two Fields Rule",
+        "body": "The full-bleed accent field opens the landing and closes it at the Cloud band, and nowhere else. Sections between them and other pages stay on neutrals.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inversion Rule",
+        "body": "On the field, controls and the scale bar invert: Accent Ink fill with Signal Oxide type. The primary button's oxide fill is never placed on the oxide field.",
+        "section": "colors"
+      },
+      {
+        "name": "The Full-Strength Ink Rule",
+        "body": "Text on the field uses Accent Ink at full opacity. In light it reaches only 4.6:1, so any tint drops it below AA. Tints on the field are for hairlines, not for text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Subtle Gradient Rule",
+        "body": "Gradients are allowed when they are barely noticed, as with the primary button's top light (12% white mix). The field itself is a flat solid.",
+        "section": "colors"
+      },
+      {
+        "name": "The 63 MB Rule",
+        "body": "The headline figure on the hero is always 63 MB. It is written directly in the markup, is not computed from the segments (which total 62.73 MB), and does not vary by locale or viewport. Only the owner changes it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Measured Mono Rule",
+        "body": "Commit Mono carries bar readings, commands, table values, and compact labels. Sentences stay in Geist, even in the hero's RAM caption. The giant figure and metric values stay in Geist too.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single Headline Scale Rule",
+        "body": "A section earns weight from its content, not a larger h2. Only the hero and the Cloud close leave the section step.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Card Rule",
+        "body": "A card's boundary is a hairline and a Surface fill. A shadow never does that job.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Layered Utility Rule",
+        "body": "Rings and shadows are declared with `@utility`, so they land in Tailwind's utilities layer. Unlayered `box-shadow` outranks every layer and silently kills `ring-*` and `shadow-*`.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set the hero's headline figure as exactly 63 MB, in every locale and at every viewport.",
+      "Do derive each scale bar track from its measured value, and keep the RAM caption directly under the bar.",
+      "Do invert controls on the accent field: Accent Ink fill with Signal Oxide type.",
+      "Do use Label Oxide for small oxide text on neutrals, and keep Signal Oxide for fills, marks, and ticks there.",
+      "Do keep hero motion transform-only for the figure, so the LCP element is never painted at opacity 0.",
+      "Do build cards as one hairline Surface container at 1rem, and controls at 0.75rem with a bare arrow.",
+      "Do separate landing sections with `.lp-band` grounds, in the order hero, metrics, operating paths, deploy, templates, servers, showcase, demo, Cloud close.",
+      "Do state in product copy that MCP executes actions, and name Vercel, Coolify, and Dokploy as the competitors.",
+      "Do keep color tokens matched to the product UI.",
+      "Do gate every animation on reduced motion, and leave content visible without scripts.",
+      "Do give new touch targets on phones the console's 44px minimum. The 2rem small controls in this build are the shipped size, not a floor."
+    ],
+    "donts": [
+      "Don't replace the headline figure with a re-measured value, the 62.73 MB segment total, or an approximation such as \"~63 MB\". Supporting copy may say \"about 63 MB\" or \"~63 MB\".",
+      "Don't give a scale segment a minimum width or an equal share. A bar that is not to scale breaks the promise it exists to make.",
+      "Don't add relief, shadows, or a gradient to the accent field.",
+      "Don't dim text on the field, including on hover.",
+      "Don't add a third full-bleed accent field or a field between the hero and the Cloud close.",
+      "Don't use strongly marked gradients. Subtle gradients are allowed, by the owner's decision.",
+      "Don't add a second bright accent. Green is for healthy state only.",
+      "Don't uppercase labels on this site.",
+      "Don't put a mono line above a heading.",
+      "Don't nest a card in a tray or plate, or add directional lamp relief to a card.",
+      "Don't add a halftone page field or a striped hatch. The logo keeps its own halftone pill.",
+      "Don't wrap a call-to-action arrow in a circular chip."
+    ]
+  }
+}

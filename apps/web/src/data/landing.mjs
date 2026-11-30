@@ -82,6 +82,7 @@ export const locales = {
     demoSecondary: "Read the docs",
     openSource: "Open source · Apache 2.0",
     deploy: {
+      infisical: "Configure runtime secrets with Infisical",
       title: "Four ways in. One rollout.",
       intro:
         "Every application has one deploy type. It only decides what you hand Litepod; after that, env vars, volumes, domains and resource limits behave the same for all four.",
@@ -228,6 +229,7 @@ export const locales = {
     demoSecondary: "Leer la documentación",
     openSource: "Open source · Apache 2.0",
     deploy: {
+      infisical: "Configura secretos de runtime con Infisical",
       title: "Cuatro formas de entrar. Un solo rollout.",
       intro:
         "Cada aplicación tiene un tipo de despliegue. Solo decide qué le entregas a Litepod; después, variables, volúmenes, dominios y límites de recursos funcionan igual en los cuatro.",
