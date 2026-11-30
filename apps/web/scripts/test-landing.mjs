@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { benefits, installCommand, links, locales, mediaSlots } from "../src/data/landing.mjs";
+import { benefits, installCommand, installCommands, links, locales, mediaSlots } from "../src/data/landing.mjs";
 
 const globalCss = readFileSync(new URL("../src/styles/global.css", import.meta.url), "utf8");
 const hero = readFileSync(new URL("../src/components/Hero.astro", import.meta.url), "utf8");
@@ -17,6 +17,8 @@ assert.equal(
   "https://app.litepod.sh/register?utm_source=landing&utm_medium=cta&utm_campaign=cloud",
 );
 assert.equal(installCommand, "curl -fsSL https://litepod.sh/install.sh | bash");
+assert.equal(installCommands.next, "curl -fsSL https://litepod.sh/install.sh | bash -s -- --next");
+assert.match(choices, /data-channel=/);
 assert.match(locales.en.selfTitle, /63 MB/);
 assert.match(locales.en.heroTitle, /\n/);
 assert.match(locales.es.heroTitle, /\n/);

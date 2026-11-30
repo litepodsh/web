@@ -14,11 +14,26 @@ You need a Linux server you control, a public IP address, and an application or 
 
 ## 1. Install Litepod
 
-Connect to your server as the user that will operate Litepod and run:
+Connect to your server as the user that will operate Litepod and run the installer. **Stable** is the default; pick **Next** to get new features before they reach stable.
+
+<Tabs groupId="channel" persist items={["Stable", "Next"]}>
+<Tab value="Stable">
 
 ```bash
 curl -fsSL https://litepod.sh/install.sh | bash
 ```
+
+</Tab>
+<Tab value="Next">
+
+```bash
+curl -fsSL https://litepod.sh/install.sh | bash -s -- --next
+```
+
+Next ships every release candidate first. You can move a stable install to next later, but going back to stable requires `--wipe`.
+
+</Tab>
+</Tabs>
 
 The default rootless installation keeps Litepod under `~/litepod`. On success, the installer prints the URL for your server and enables automatic startup after reboot.
 

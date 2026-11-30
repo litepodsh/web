@@ -1,13 +1,13 @@
 ---
 import {
 	benefits,
-	installCommand,
+	installCommands,
 	locales,
 	mediaSlots,
 } from "../data/landing.mjs";
 ---
 
-<script define:vars={{ locales, benefits, mediaSlots, installCommand }}>
+<script define:vars={{ locales, benefits, mediaSlots, installCommands }}>
 const LOCALE_COOKIE = "litepod-locale";
 const readLocaleCookie = () => {
 	const match = document.cookie.match(new RegExp(`(?:^|; )${LOCALE_COOKIE}=(en|es)`));
@@ -161,6 +161,10 @@ const applyLocale = () => {
 		const value = message(node.dataset.i18n);
 		if (typeof value === "string") node.textContent = value;
 	});
+	document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
+		const value = message(node.dataset.i18nAria);
+		if (typeof value === "string") node.setAttribute("aria-label", value);
+	});
 	const infisicalGuide = document.querySelector<HTMLAnchorElement>("[data-infisical-guide]");
 	if (infisicalGuide) infisicalGuide.href = `https://docs.litepod.sh/${locale}/infisical`;
 
@@ -200,10 +204,26 @@ if ("IntersectionObserver" in window) {
 	document.querySelectorAll("[data-reveal]").forEach((node) => node.classList.add("is-in"));
 }
 
+// Release channel switch: stable by default, next adds --next to the installer.
+let channel = "stable";
+const channelButtons = document.querySelectorAll("[data-channel]");
+const installText = document.querySelector("[data-install-text]");
+const nextNote = document.querySelector("[data-next-note]");
+channelButtons.forEach((button) =>
+	button.addEventListener("click", () => {
+		channel = button.dataset.channel;
+		channelButtons.forEach((other) =>
+			other.setAttribute("aria-pressed", String(other.dataset.channel === channel)),
+		);
+		if (installText) installText.textContent = installCommands[channel];
+		if (nextNote) nextNote.hidden = channel !== "next";
+	}),
+);
+
 copyButton?.addEventListener("click", async () => {
 	const label = copyButton.querySelector("[data-i18n='copy']");
 	try {
-		await navigator.clipboard.writeText(installCommand);
+		await navigator.clipboard.writeText(installCommands[channel]);
 		copyButton.dataset.state = "copied";
 		label.textContent = locales[locale].copied;
 		if (copyStatus) copyStatus.textContent = locales[locale].copied;

@@ -14,11 +14,26 @@ Necesitas un servidor Linux que controles, una IP pública y una aplicación o b
 
 ## 1. Instala Litepod
 
-Conéctate al servidor como el usuario que operará Litepod y ejecuta:
+Conéctate al servidor como el usuario que operará Litepod y ejecuta el instalador. **Stable** es el canal por defecto; elige **Next** para recibir funciones nuevas antes de que lleguen a stable.
+
+<Tabs groupId="channel" persist items={["Stable", "Next"]}>
+<Tab value="Stable">
 
 ```bash
 curl -fsSL https://litepod.sh/install.sh | bash
 ```
+
+</Tab>
+<Tab value="Next">
+
+```bash
+curl -fsSL https://litepod.sh/install.sh | bash -s -- --next
+```
+
+Next recibe primero cada versión candidata. Puedes pasar una instalación stable a next más adelante, pero volver a stable exige `--wipe`.
+
+</Tab>
+</Tabs>
 
 La instalación rootless por defecto guarda Litepod en `~/litepod`. Al terminar, el instalador muestra la URL del servidor y activa el inicio automático tras un reinicio.
 

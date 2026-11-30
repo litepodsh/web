@@ -17,6 +17,12 @@ export const comparePages = [
 
 export const installCommand = "curl -fsSL https://litepod.sh/install.sh | bash";
 
+// Release channels offered by the installer. Stable is the default everywhere.
+export const installCommands = {
+  stable: installCommand,
+  next: "curl -fsSL https://litepod.sh/install.sh | bash -s -- --next",
+};
+
 export const locales = {
   en: {
     languageName: "ES",
@@ -70,6 +76,8 @@ export const locales = {
     copy: "Copy",
     copied: "Copied",
     commandNote: "Installer works on root or rootless.",
+    channelLabel: "Release channel",
+    nextNote: "Next gets new features first. Moving back to stable needs a reinstall.",
     copyUnavailable: "Clipboard unavailable — select the command manually.",
     showcaseTitle: "One place for the apps you actually use.",
     showcaseIntro:
@@ -217,6 +225,8 @@ export const locales = {
     copy: "Copiar",
     copied: "Copiado",
     commandNote: "El instalador funciona con root o sin root.",
+    channelLabel: "Canal de versiones",
+    nextNote: "Next recibe las novedades primero. Volver a stable requiere reinstalar.",
     copyUnavailable: "Portapapeles no disponible — selecciona el comando manualmente.",
     showcaseTitle: "Un lugar para las aplicaciones que realmente usas.",
     showcaseIntro:
