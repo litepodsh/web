@@ -6,6 +6,12 @@ for installer in install install.sh; do
     bash -s -- "${script_dir}/../public/${installer}" <<'CHECK_BOOT'
 set -euo pipefail
 source "$1"
+[[ "$(parse_channel --stable)" == stable ]] || exit 1
+[[ "$(parse_channel --next)" == next ]] || exit 1
+if parse_channel --stable --wipe >/dev/null 2>&1; then
+    echo 'The guided return must refuse --wipe' >&2
+    exit 1
+fi
 warning="$(warn_unless_stopped_boot_support '/usr/bin/podman start --all --filter restart-policy=always' 2>&1)"
 [[ "${warning}" == *'may remain stopped'* ]]
 warning="$(warn_unless_stopped_boot_support '' 2>&1)"

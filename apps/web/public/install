@@ -26,18 +26,97 @@
 #   curl -fsSL https://litepod.sh/install.sh | bash -s -- --wipe
 set -euo pipefail
 
+# Inspect the exact release image without starting the Litepod API.
+channel_image_migrations() {
+	podman_user_run podman run --rm --network none --read-only --entrypoint /bin/sh "$1" -ec \
+		'cd /app/migrations && sha256sum -- *.sql'
+}
+
+# SQLite's backup API includes committed WAL pages even while the API is running.
+# Only the Podman user enters the volume; the installer owns the private snapshot.
+channel_snapshot_database() {
+	local -a snapshot_cmd=(python3)
+	[[ "${podman_mode}" != rootless ]] || snapshot_cmd=(podman unshare python3)
+	podman_user_run "${snapshot_cmd[@]}" - "$1" > "$2" <<'PY'
+import pathlib, shutil, sqlite3, sys, tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    path = pathlib.Path(tmp, "snapshot.db")
+    source = sqlite3.connect(pathlib.Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
+    snapshot = sqlite3.connect(path)
+    try:
+        source.backup(snapshot)
+    finally:
+        snapshot.close()
+        source.close()
+    with path.open("rb") as stream:
+        shutil.copyfileobj(stream, sys.stdout.buffer)
+PY
+}
+
+# Return 2 only for a healthy Litepod database whose migration history cannot be
+# verified for the destination. I/O, integrity and manifest errors return 1.
+channel_database_check() {
+	python3 - "$@" <<'PY'
+import pathlib, re, sqlite3, sys
+
+def manifest(path):
+    entries = []
+    for line in pathlib.Path(path).read_text().splitlines():
+        match = re.fullmatch(r"([a-f0-9]{64})  ([A-Za-z0-9_.-]+\.sql)", line)
+        if not match:
+            raise ValueError("invalid migration checksum in " + path)
+        entries.append((match[2], match[1]))
+    if not entries or len(entries) != len(dict(entries)):
+        raise ValueError("missing or duplicate migrations in " + path)
+    return sorted(entries)
+
+try:
+    db = sqlite3.connect(pathlib.Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
+    if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+        raise ValueError("SQLite integrity check failed")
+    applied = [row[0] for row in db.execute("SELECT name FROM _migrations ORDER BY name")]
+    source, target = manifest(sys.argv[2]), manifest(sys.argv[3])
+    if not applied or applied != [name for name, _ in source] or source != target[:len(source)]:
+        sys.exit(2)
+except (OSError, ValueError, sqlite3.Error) as exc:
+    sys.exit("Cannot verify the Litepod database: " + str(exc))
+PY
+}
+
+channel_database_report() {
+	python3 - "$@" <<'PY'
+import pathlib, sqlite3, sys
+def open_db(path):
+    return sqlite3.connect(pathlib.Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+current, before = map(open_db, sys.argv[1:])
+for table, column in (("organizations", "name"), ("servers", "name"), ("projects", "name"),
+                      ("environments", "name"), ("applications", "name"), ("application_domains", "host"),
+                      ("application_managed_volumes", "podman_name"), ("scheduled_tasks", "name"),
+                      ("git_providers", "name"), ("registry_credentials", "registry"),
+                      ("notification_providers", "name"), ("secret_providers", "alias")):
+    def rows(db):
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            return {}
+        return dict(db.execute(f"SELECT id, {column} FROM {table}"))
+    old, new = rows(before), rows(current)
+    for key in sorted(new.keys() - old.keys()):
+        print(f"Review Next-created {table}: {ascii(new[key])} ({ascii(key)})")
+PY
+}
+
 parse_channel() {
 	case "$#:$*" in
 	'0:') printf '%s\n' stable ;;
+	'1:--stable') printf '%s\n' stable ;;
 	'1:--next') printf '%s\n' next ;;
 	'1:--wipe') printf '%s\n' stable ;;
 	'2:--next --wipe'|'2:--wipe --next') printf '%s\n' next ;;
 	'1:--help')
-		printf '%s\n' 'Usage: bash install.sh [--next] [--wipe]'
+		printf '%s\n' 'Usage: bash install.sh [--next | --stable] [--wipe]'
 		return 0
 		;;
 	*)
-		printf '%s\n' 'Usage: bash install.sh [--next] [--wipe]' >&2
+		printf '%s\n' 'Usage: bash install.sh [--next | --stable] [--wipe]' >&2
 		return 1
 		;;
 	esac
@@ -48,24 +127,286 @@ has_wipe_flag() {
 }
 
 can_change_channel() {
-	local current_channel="$1" requested_channel="$2" allow_wipe="$3"
-	# stable -> next keeps the data and only moves the update channel. The way
-	# back is refused without --wipe: next may have run migrations stable lacks.
-	[[ "${current_channel}" == "${requested_channel}" || "${allow_wipe}" == true \
-		|| ( "${current_channel}" == stable && "${requested_channel}" == next ) ]]
+	case "$1:$2:$3" in
+		stable:next:*|next:stable:false|stable:stable:*|next:next:*) return 0 ;;
+		*) return 1 ;;
+	esac
 }
 
-backup_data_volume_before_channel_switch() {
-	local backup="${install_dir}/litepod_data-before-${requested_channel}-$(date +%Y%m%d%H%M%S).tar"
-	if podman_object_is_absent volume litepod_data; then
-		return 0
-	fi
-	if ! podman_user_run podman volume export litepod_data --output "${backup}"; then
-		printf '%s\n' 'Could not back up litepod_data; the channel was not changed.' >&2
+channel_prepare_compose() {
+	# podman-compose 1.3 recreates dependencies even with --no-deps. Keep this
+	# file beside the original so relative mounts and the project name resolve.
+	cp -p "${compose_file}" "${api_compose}" || return 1
+	python3 - "${compose_file}" > "${api_compose}" <<'PYTHON'
+import sys, yaml
+with open(sys.argv[1]) as stream:
+    config = yaml.safe_load(stream)
+app = config["services"]["app"]
+if app.get("container_name") != "litepod-api":
+    sys.exit("Expected the installer-managed litepod-api service")
+app.pop("depends_on", None)
+yaml.safe_dump(config, sys.stdout, sort_keys=False)
+PYTHON
+}
+
+channel_check_container() {
+	local details
+	details="$(podman_user_run podman container inspect "$1")" || return 1
+	python3 -c '
+import json, os, sys
+container = json.load(sys.stdin)[0]
+mounts = {mount["Destination"]: mount for mount in container["Mounts"]}
+data = mounts.get("/var/lib/litepod", {})
+stack = mounts.get("/etc/litepod-stack", {})
+if ("DATABASE_PATH=/var/lib/litepod/litepod.db" not in container["Config"]["Env"]
+        or data.get("Type") != "volume" or data.get("Name") != "litepod_data"
+        or stack.get("Type") != "bind"
+        or os.path.realpath(stack["Source"]) != os.path.realpath(sys.argv[1])):
+    sys.exit("The Litepod container does not use this installation directory and its standard database.")
+' "${install_dir}" <<<"${details}"
+}
+
+channel_compose() {
+	local expected="$1" container image
+	# Compose gives inherited shell variables priority over the installation's .env.
+	podman_user_run env -u LITEPOD_IMAGE_TAG -u LITEPOD_IMAGE_REPO -u LITEPOD_UPDATE_CHANNEL \
+		podman-compose --env-file "${env_file}" -f "${api_compose}" up --no-start --no-deps --force-recreate app || return 1
+	container="$(podman_user_run podman inspect --format '{{.Id}}' litepod-api)" || return 1
+	image="$(podman_user_run podman inspect --format '{{.Image}}' "${container}")" || return 1
+	if [[ "${image#sha256:}" != "${expected#sha256:}" ]]; then
+		echo 'Compose selected an unverified image. Refusing to start it.' >&2
+		podman_user_run podman rm "${container}" >&2 || true
 		return 1
 	fi
-	printf '%s\n' "Backed up litepod_data to ${backup}" >&2
+	channel_check_container "${container}" || return 1
+	podman_user_run podman start "${container}"
 }
+
+channel_wait_api() {
+	local expected="$1" image health n
+	image="$(podman_user_run podman inspect --format '{{.Image}}' litepod-api)" || return 1
+	[[ "${image#sha256:}" == "${expected#sha256:}" ]] || return 1
+	for ((n=0; n<60; n++)); do
+		if health="$(podman_user_run podman exec litepod-api curl -fsS --max-time 7 http://127.0.0.1:6001/health 2>/dev/null)" &&
+			python3 -c 'import json, sys; sys.exit(json.load(sys.stdin).get("database") != "up")' <<<"${health}"; then
+			return 0
+		fi
+		sleep 1
+	done
+	printf '%s\n' 'The selected Litepod API did not become healthy.' >&2
+	return 1
+}
+
+channel_verified_image() {
+	local point="$1" ref expected actual
+	ref="$(cat "${point}/image")" || return 1
+	expected="$(cat "${point}/image-id")" || return 1
+	if ! actual="$(podman_user_run podman image inspect --format '{{.Id}}' "${ref}" 2>/dev/null)"; then
+		podman_user_run podman pull "${ref}" >&2 || return 1
+		actual="$(podman_user_run podman image inspect --format '{{.Id}}' "${ref}")" || return 1
+	fi
+	[[ "${actual#sha256:}" == "${expected#sha256:}" ]] || { echo "Image ${ref} differs from the recovery point." >&2; return 1; }
+}
+
+channel_point_checksums() {
+	(cd "$1" && sha256sum data.tar image image-id migrations stack.env date storage)
+}
+
+channel_verify_point() {
+	channel_point_checksums "$1" | cmp -s - "$1/SHA256SUMS" || { echo 'Incomplete or damaged recovery point.' >&2; return 1; }
+	[[ "$(cat "$1/storage")" == "${graph_root}" ]] || { echo 'Use the same Podman account and mode that created this recovery point.' >&2; return 1; }
+	channel_verified_image "$1"
+}
+
+channel_extract_db() {
+	# Read just SQLite and its journal from the offline archive; preserve WAL pages.
+	python3 - "$1" "$2" <<'PY'
+import pathlib, shutil, sys, tarfile
+dest = pathlib.Path(sys.argv[2])
+with tarfile.open(sys.argv[1], "r:") as archive:
+    for member in archive:
+        name = member.name.removeprefix("./")
+        if name in ("litepod.db", "litepod.db-wal", "litepod.db-journal"):
+            if not member.isfile():
+                sys.exit("Unexpected database entry in archive")
+            with (dest / name).open("xb") as out:
+                shutil.copyfileobj(archive.extractfile(member), out)
+    archive.fileobj.seek(archive.offset)
+    if archive.fileobj.read(1024) != bytes(1024):
+        sys.exit("Truncated recovery archive")
+if not (dest / "litepod.db").is_file():
+    sys.exit("Recovery archive is missing litepod.db")
+PY
+}
+
+channel_replace_data() {
+	# Only the installer-owned control-plane volume. Podman refuses removal if
+	# anything still has it mounted. An interrupted import can be retried.
+	if ! podman_object_is_absent container litepod-api; then
+		channel_check_container litepod-api || return 1
+		podman_user_run podman rm -f litepod-api || return 1
+	fi
+	if ! podman_object_is_absent volume litepod_data; then
+		podman_user_run podman volume rm litepod_data || return 1
+	fi
+	podman_user_run podman volume create litepod_data >/dev/null || return 1
+	podman_user_run podman volume import litepod_data - < "$1/data.tar" || return 1
+	local mount
+	mount="$(podman_user_run podman volume inspect --format '{{.Mountpoint}}' litepod_data)" || return 1
+	channel_snapshot_database "${mount}/litepod.db" "${scratch}/restored.db" || return 1
+	channel_database_check "${scratch}/restored.db" "$1/migrations" "$1/migrations"
+}
+
+channel_install_env() {
+	# Stage in the same filesystem and preserve ownership (also for sudo + rootless).
+	cp -p "$1" "${scratch}/new.env" || return 1
+	mv -f "${scratch}/new.env" "${env_file}"
+}
+
+channel_recover() {
+	local point="${install_dir}/.channel-pending"
+	printf 'Recovering %s from the interrupted switch.\n' "$(cat "${point}/image")" >&2
+	channel_verify_point "${point}" || return 1
+	channel_replace_data "${point}" || return 1
+	channel_install_env "${point}/stack.env" || return 1
+	channel_compose "$(cat "${point}/image-id")" || return 1
+	channel_wait_api "$(cat "${point}/image-id")" || return 1
+	unlink "${point}"
+}
+
+switch_channel() (
+	set -eu -o pipefail
+	cd "${install_dir}"
+	umask 077
+	local scratch point restore='' mount source_id source_ref source_tag source_repo target_ref target_id
+	local status source_container api_compose graph_root was_running=false stopped=false
+	scratch="$(mktemp -d "${install_dir}/.channel-work.XXXXXXXX")"
+	api_compose="$(mktemp "${install_dir}/.channel-compose.XXXXXXXX")"
+	trap 'code=$?; if [[ ${code} != 0 ]]; then
+		if [[ -L "${install_dir}/.channel-pending" ]]; then
+			echo "Run this installer again with the same account, directory and Podman mode to recover the previous channel." >&2
+		elif [[ "${stopped}" == true && "${was_running}" == true ]]; then
+			podman_user_run podman start "${source_container}" >&2 || echo "Restart litepod-api and retry." >&2
+		fi
+	fi; rm -rf -- "${scratch}"; unlink "${api_compose}"' EXIT
+	channel_prepare_compose
+	graph_root="$(podman_user_run podman info --format '{{.Store.GraphRoot}}')"
+	[[ -n "${graph_root}" ]] || return 1
+	if [[ -L "${install_dir}/.channel-pending" ]]; then
+		channel_recover
+		echo 'Recovered the previous installation. Repeat the channel command to try again.'
+		return
+	fi
+
+	source_repo="$(sed -n 's/^LITEPOD_IMAGE_REPO=//p' "${env_file}")"
+	source_repo="${source_repo:-docker.io/litepod/litepod}"
+	source_tag="$(sed -n 's/^LITEPOD_IMAGE_TAG=//p' "${env_file}")"
+	if [[ "${current_channel}" == stable ]]; then
+		[[ "${source_tag}" =~ ${stable_tag_re} ]] || { echo 'Cannot identify the installed Stable release.' >&2; return 1; }
+	else
+		[[ "${source_tag}" =~ ${next_tag_re} ]] || { echo 'Cannot identify the installed Next release.' >&2; return 1; }
+	fi
+	source_ref="${source_repo}:${source_tag}"
+	source_container="$(podman_user_run podman inspect --format '{{.Id}}' litepod-api)"
+	source_id="$(podman_user_run podman inspect --format '{{.Image}}' "${source_container}")"
+	if [[ "$(podman_user_run podman inspect --format '{{.State.Running}}' "${source_container}")" == true ]]; then was_running=true; fi
+	channel_check_container "${source_container}"
+	mount="$(podman_user_run podman volume inspect --format '{{.Mountpoint}}' litepod_data)"
+	printf '%s\n' "${source_ref}" > "${scratch}/image"
+	printf '%s\n' "${source_id}" > "${scratch}/image-id"
+	channel_verified_image "${scratch}"
+	channel_image_migrations "${source_id}" > "${scratch}/migrations"
+	channel_snapshot_database "${mount}/litepod.db" "${scratch}/current.db"
+	channel_database_check "${scratch}/current.db" "${scratch}/migrations" "${scratch}/migrations"
+
+	target_ref=''
+	if resolve_litepod_image_tag; then
+		target_ref="${source_repo}:${litepod_image_tag}"
+		# Release tags are immutable. An already downloaded image works offline.
+		if ! podman_user_run podman image exists "${target_ref}" &&
+			! podman_user_run podman pull "${target_ref}"; then
+			target_ref=''
+		fi
+	fi
+	if [[ -n "${target_ref}" ]] &&
+		target_id="$(podman_user_run podman image inspect --format '{{.Id}}' "${target_ref}")" &&
+		channel_image_migrations "${target_id}" > "${scratch}/target"; then
+		if channel_database_check "${scratch}/current.db" "${scratch}/migrations" "${scratch}/target"; then :
+		else
+			status=$?
+			[[ "${status}" == 2 ]] || return 1
+			target_ref=''
+		fi
+	else
+		target_ref=''
+	fi
+	if [[ -z "${target_ref}" ]]; then
+		[[ "${requested_channel}" == stable ]] || { echo 'Next is unavailable or its migrations differ from Stable.' >&2; return 1; }
+		restore="${install_dir}/.channel-stable"
+		if [[ ! -L "${restore}" ]] || ! channel_verify_point "${restore}"; then
+			echo 'Cannot verify Stable compatibility or a usable pre-Next recovery point. Next is unchanged.' >&2
+			return 1
+		fi
+		mkdir "${scratch}/before"
+		channel_extract_db "${restore}/data.tar" "${scratch}/before"
+		channel_database_check "${scratch}/before/litepod.db" "${restore}/migrations" "${restore}/migrations"
+		target_ref="$(cat "${restore}/image")"
+		target_id="$(cat "${restore}/image-id")"
+		litepod_image_tag="${target_ref##*:}"
+		[[ "${litepod_image_tag}" =~ ${stable_tag_re} && "${target_ref%:*}" == "${source_repo}" ]] || { echo 'Invalid Stable recovery release.' >&2; return 1; }
+		cp "${restore}/migrations" "${scratch}/target"
+		if channel_database_check "${scratch}/current.db" "${scratch}/migrations" "${scratch}/target"; then
+			echo "The recorded Stable release ${target_ref} can keep the current database."
+			restore=''
+		else
+			[[ "$?" == 2 ]] || return 1
+		fi
+	fi
+	if [[ -n "${restore}" ]]; then
+		printf 'Restore %s from %s? Litepod settings, secrets, apps, domains and deployment history will revert to that date. Workload containers and application volumes stay on disk. Review Next-created resources after restoring.\n' "${target_ref}" "$(cat "${restore}/date")" >&2
+		channel_database_report "${scratch}/current.db" "${scratch}/before/litepod.db"
+		echo 'Type RESTORE to confirm:' >&2
+		read_confirmation ''
+		[[ "${REPLY}" == RESTORE ]] || { echo 'Restore cancelled.' >&2; return 1; }
+	fi
+
+	stopped=true
+	podman_user_run podman stop "${source_container}"
+	[[ "$(podman_user_run podman inspect --format '{{.Id}}' litepod-api)" == "${source_container}" ]] || { echo 'API changed during preflight; retry.' >&2; return 1; }
+	point="$(mktemp -d "${install_dir}/.channel-point.XXXXXXXX")"
+	cp "${scratch}/"{image,image-id,migrations} "${point}/"
+	cp -p "${env_file}" "${point}/stack.env"
+	date -u +%Y-%m-%dT%H:%M:%SZ > "${point}/date"
+	printf '%s\n' "${graph_root}" > "${point}/storage"
+	podman_user_run podman volume export litepod_data > "${point}/data.tar"
+	mkdir "${scratch}/offline"
+	channel_extract_db "${point}/data.tar" "${scratch}/offline"
+	channel_database_check "${scratch}/offline/litepod.db" "${point}/migrations" "${point}/migrations"
+	if [[ -z "${restore}" ]]; then
+		channel_database_check "${scratch}/offline/litepod.db" "${point}/migrations" "${scratch}/target"
+	fi
+	channel_point_checksums "${point}" > "${point}/SHA256SUMS"
+	channel_verify_point "${point}"
+	ln -s "${point}" "${install_dir}/.channel-pending"
+	if [[ "${current_channel}" == stable ]]; then
+		ln -s "${point}" "${scratch}/stable"
+		python3 -c 'import os, sys; os.replace(*sys.argv[1:])' "${scratch}/stable" "${install_dir}/.channel-stable"
+	fi
+	if [[ -n "${restore}" ]]; then
+		channel_replace_data "${restore}"
+		channel_install_env "${restore}/stack.env"
+	else
+		cp -p "${point}/stack.env" "${scratch}/selected.env"
+		# Both values come from validated manifest tags or the two known channels.
+		sed '/^LITEPOD_IMAGE_TAG=/d; /^LITEPOD_UPDATE_CHANNEL=/d' "${point}/stack.env" > "${scratch}/selected.env"
+		printf '\nLITEPOD_IMAGE_TAG=%s\nLITEPOD_UPDATE_CHANNEL=%s\n' "${litepod_image_tag}" "${requested_channel}" >> "${scratch}/selected.env"
+		channel_install_env "${scratch}/selected.env"
+	fi
+	channel_compose "${target_id}"
+	channel_wait_api "${target_id}"
+	unlink "${install_dir}/.channel-pending"
+	printf 'Litepod is healthy on %s (%s). Recovery point: %s\n' "${requested_channel}" "${target_ref}" "${point}"
+)
 
 confirm_channel_wipe() {
 	local current_channel="$1" requested_channel="$2" wipe_function="${3:-wipe_channel_installation}" input_source="${4:-}" confirmation expected
@@ -488,8 +829,8 @@ print("\t".join((str(entry.get("version", "")), tag("caddy"), tag("dragonfly")))
 	return 0
 }
 
-resolve_litepod_image_tag
 
+# Run helpers without passing the installer lock to Podman and service daemons.
 # Runs a command as root: directly if we're already root, via sudo otherwise.
 as_root_run() {
 	if [[ "${as_root}" == true ]]; then
@@ -497,7 +838,7 @@ as_root_run() {
 	else
 		sudo "$@"
 	fi
-}
+} 9<&-
 
 # Runs a Podman/Compose command as podman_user with its rootless env, or
 # directly when this script is already running as that user.
@@ -512,7 +853,7 @@ podman_user_run() {
 	else
 		"$@"
 	fi
-}
+} 9<&-
 
 wipe_channel_installation() {
 	if [[ "${install_dir}" != /opt/litepod && "${install_dir}" != */litepod ]]; then
@@ -920,25 +1261,47 @@ configure_fail2ban() {
 litepod_image_repo="${LITEPOD_IMAGE_REPO:-docker.io/litepod/litepod}"
 litepod_update_interval="${LITEPOD_UPDATE_INTERVAL:-3600}"
 
+if [[ -d "${install_dir}" ]]; then
+	exec 9<"${install_dir}"
+	python3 -c '
+import fcntl, sys
+try:
+    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.exit("Another Litepod installer is running.")
+' || exit 1
+fi
+if [[ -L "${install_dir}/.channel-pending" ]]; then
+	switch_channel
+	return
+fi
+if [[ "${1:-}" == --stable && ! -f "${env_file}" ]]; then
+	echo 'No existing Litepod installation found. Use the original installation directory and Podman account.' >&2
+	exit 1
+fi
 if [[ -f "${env_file}" ]]; then
 	current_channel="$(sed -n 's/^LITEPOD_UPDATE_CHANNEL=//p' "${env_file}" | head -n 1)"
 	current_channel="${current_channel:-stable}"
-	if [[ "${current_channel}" != "${requested_channel}" ]]; then
-		if ! can_change_channel "${current_channel}" "${requested_channel}" "${allow_wipe}"; then
-			printf 'Refusing to change litepod update channel from %s to %s without --wipe; existing data was preserved.\n' "${current_channel}" "${requested_channel}" >&2
+	if ! can_change_channel "${current_channel}" "${requested_channel}" "${allow_wipe}"; then
+		echo 'Returning from Next requires --stable and preserves application volumes.' >&2
+		exit 1
+	fi
+	if [[ "${current_channel}" != "${requested_channel}" && "${allow_wipe}" == false ]]; then
+		if [[ "${requested_channel}" == stable && "${1:-}" != --stable ]]; then
+			echo 'Run the installer with --stable for a guided return.' >&2
 			exit 1
 		fi
-		if [[ "${allow_wipe}" == true ]]; then
-			printf 'Changing litepod update channel from %s to %s with --wipe.\n' "${current_channel}" "${requested_channel}" >&2
-			resolve_then_confirm_channel_wipe "${current_channel}" "${requested_channel}" true wipe_channel_installation
-		else
-			printf 'Switching litepod update channel from %s to %s in place; data is kept.\n' "${current_channel}" "${requested_channel}" >&2
-			backup_data_volume_before_channel_switch
-		fi
-	elif [[ "${allow_wipe}" == true ]]; then
-		printf 'Wiping the existing litepod installation before reinstalling %s.\n' "${requested_channel}" >&2
-		resolve_then_confirm_channel_wipe "${current_channel}" "${requested_channel}" true wipe_channel_installation
+		switch_channel
+		return
 	fi
+	if [[ "${1:-}" == --stable ]]; then
+		echo 'Already on Stable.'
+		return
+	fi
+fi
+resolve_litepod_image_tag
+if [[ -f "${env_file}" && "${allow_wipe}" == true ]]; then
+	resolve_then_confirm_channel_wipe "${current_channel}" "${requested_channel}" true wipe_channel_installation
 fi
 
 mkdir -p "${install_dir}"
