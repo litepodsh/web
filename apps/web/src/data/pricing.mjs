@@ -1,6 +1,6 @@
 // Copy for /pricing. Cloud billing is per server slot (litepod/apps/api/src/billing);
 // SSO lives under `ee/` and is self-hosted only (see docs/sso).
-export const slotPrice = 3;
+export const cloudPrices = { month: 3, year: 28 };
 
 export const pricing = {
   en: {
@@ -8,10 +8,13 @@ export const pricing = {
     description:
       "Litepod is free and open source to self-host. Litepod Cloud runs the control plane for you at $3 per server slot per month, plus taxes. Enterprise SSO with OIDC, SAML and SCIM for self-hosted teams.",
     eyebrow: "Pricing",
-    h1: "Free on your server.\n$3 when we run the panel.",
+    h1: "Free on your server.\nFrom $3 when we run the panel.",
     lead: "Every plan deploys to servers in your own account. You only choose who operates the control plane: you, or us.",
-    perMonth: "/ server slot / month",
-    cloudTrial: ["Free", "trial for 14 days with a monthly subscription or 28 days with an annual subscription."],
+    billingLabel: "Billing period",
+    billing: {
+      month: { label: "Monthly", unit: "/ server slot / month", trial: "14-day free trial", example: "Example: 3 slots = $9 / month*." },
+      year: { label: "Annual", unit: "/ server slot / year", trial: "28-day free trial", example: "Example: 3 slots = $84 / year*." },
+    },
     taxNote: "* Plus taxes. Server not included.",
     recommended: "Recommended",
     plans: [
@@ -42,8 +45,6 @@ export const pricing = {
         key: "cloud",
         label: "Litepod Cloud",
         name: "Cloud",
-        price: "$3",
-        unit: "",
         pitch: "Your servers, our control plane. Skip the upgrades, the backup drills and the uptime watch. Connect a server and deploy.",
         cta: "Start on Litepod Cloud",
         features: [
@@ -56,7 +57,6 @@ export const pricing = {
           "Your apps and data never leave your servers",
           "Move back to self-hosting whenever you want",
         ],
-        note: "Example: 3 slots = $9 / month*.",
       },
       {
         key: "enterprise",
@@ -97,7 +97,7 @@ export const pricing = {
         "Each slot lets you connect one remote server to Litepod Cloud. Three servers need three slots. The control plane itself runs on our side and does not use a slot.",
       ],
       [
-        "Are taxes included in the $3?",
+        "Are taxes included in the listed prices?",
         "No. Applicable taxes, such as VAT or sales tax, are added at checkout based on your billing country.",
       ],
       [
@@ -130,10 +130,13 @@ export const pricing = {
     description:
       "Litepod es gratis y open source para autoalojar. Litepod Cloud gestiona el control plane por $3 por slot de servidor al mes, más impuestos. SSO Enterprise con OIDC, SAML y SCIM para equipos autoalojados.",
     eyebrow: "Precios",
-    h1: "Gratis en tu servidor.\n$3 si gestionamos el panel.",
+    h1: "Gratis en tu servidor.\nDesde $3 si gestionamos el panel.",
     lead: "Todos los planes despliegan en servidores de tu propia cuenta. Solo eliges quién opera el control plane: tú o nosotros.",
-    perMonth: "/ slot de servidor / mes",
-    cloudTrial: ["Gratis", "durante 14 días con la suscripción mensual o 28 días con la anual."],
+    billingLabel: "Periodo de facturación",
+    billing: {
+      month: { label: "Mensual", unit: "/ slot de servidor / mes", trial: "14 días de prueba gratis", example: "Ejemplo: 3 slots = $9 / mes*." },
+      year: { label: "Anual", unit: "/ slot de servidor / año", trial: "28 días de prueba gratis", example: "Ejemplo: 3 slots = $84 / año*." },
+    },
     taxNote: "* Más impuestos. Servidor no incluido.",
     recommended: "Recomendado",
     plans: [
@@ -164,8 +167,6 @@ export const pricing = {
         key: "cloud",
         label: "Litepod Cloud",
         name: "Cloud",
-        price: "$3",
-        unit: "",
         pitch: "Tus servidores, nuestro control plane. Olvídate de las actualizaciones, los simulacros de backup y de vigilar que siga en línea. Conecta un servidor y despliega.",
         cta: "Empezar en Litepod Cloud",
         features: [
@@ -178,7 +179,6 @@ export const pricing = {
           "Tus apps y datos nunca salen de tus servidores",
           "Vuelve a autoalojar cuando quieras",
         ],
-        note: "Ejemplo: 3 slots = $9 / mes*.",
       },
       {
         key: "enterprise",
@@ -219,7 +219,7 @@ export const pricing = {
         "Cada slot te permite conectar un servidor remoto a Litepod Cloud. Tres servidores necesitan tres slots. El control plane corre de nuestro lado y no usa slot.",
       ],
       [
-        "¿Los $3 incluyen impuestos?",
+        "¿Los precios incluyen impuestos?",
         "No. Los impuestos aplicables, como IVA o sales tax, se suman al pagar según tu país de facturación.",
       ],
       [

@@ -10,7 +10,7 @@ import {
 } from "../data/alternatives.mjs";
 import { installCommand, links, locales } from "../data/landing.mjs";
 import { legal } from "../data/legal.mjs";
-import { pricing } from "../data/pricing.mjs";
+import { cloudPrices, pricing } from "../data/pricing.mjs";
 
 const SITE = "https://litepod.sh";
 
@@ -181,14 +181,17 @@ export function pricingMarkdown(locale) {
     ...t.plans.flatMap((plan) => [
       `## ${plan.name}${plan.label !== plan.name ? ` (${plan.label})` : ""}`,
       "",
-      `Price: ${plan.price}${plan.unit ? ` ${plan.unit}` : ""}${plan.key === "cloud" ? ` ${t.perMonth}` : ""}.`,
-      "",
-      ...(plan.key === "cloud" ? [t.cloudTrial.join(" "), ""] : []),
+      ...(plan.key === "cloud"
+        ? Object.entries(cloudPrices).flatMap(([period, price]) => {
+            const option = t.billing[period];
+            return [`**${option.label}** — $${price} ${option.unit}*. ${option.trial}. ${option.example}`, ""];
+          })
+        : [`Price: ${plan.price}${plan.unit ? ` ${plan.unit}` : ""}.`, ""]),
       plan.pitch,
       "",
       bullets(plan.features),
       "",
-      `${plan.note}${plan.key === "cloud" ? ` ${t.taxNote}` : ""}`,
+      plan.key === "cloud" ? t.taxNote : plan.note,
       "",
     ]),
     `## ${t.savesTitle}`,
