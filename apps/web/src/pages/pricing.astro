@@ -62,6 +62,23 @@ const priceClass = "text-[clamp(2.75rem,5vw,3.75rem)] leading-none font-[560] tr
 	.cloud-billing:has(input[value="year"]:checked) [data-billing-period="month"] {
 		display: none;
 	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.free-gradient {
+			background-size: 175% 100%;
+			animation: free-gradient-sweep 5s ease-in-out infinite alternate;
+			transition: filter 150ms ease-out;
+		}
+
+		.free-gradient.is-scrolling {
+			filter: saturate(1.25);
+		}
+	}
+
+	@keyframes free-gradient-sweep {
+		from { background-position: left center; }
+		to { background-position: right center; }
+	}
 </style>
 
 <Layout title={t.title} description={t.description} lang={locale} schema={schema} markdown="/pricing.md">
@@ -123,7 +140,7 @@ const priceClass = "text-[clamp(2.75rem,5vw,3.75rem)] leading-none font-[560] tr
 										</div>
 									)) : (
 										<p class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-											<span class:list={[priceClass, plan.key === "self" && "bg-linear-to-r from-lp-accent to-lp-ink bg-clip-text text-transparent forced-colors:text-[CanvasText]"]}>{plan.price}</span>
+											<span class:list={[priceClass, plan.key === "self" && "free-gradient bg-linear-to-r from-lp-accent to-lp-ink bg-clip-text text-transparent forced-colors:text-[CanvasText]"]}>{plan.price}</span>
 											{plan.unit && <span class="text-[.8125rem] text-lp-muted">{plan.unit}</span>}
 										</p>
 									)}
@@ -278,4 +295,28 @@ const priceClass = "text-[clamp(2.75rem,5vw,3.75rem)] leading-none font-[560] tr
 		);
 		nodes.forEach((node) => observer.observe(node));
 	} else nodes.forEach((node) => node.classList.add("is-in"));
+
+	const freeGradient = document.querySelector(".free-gradient");
+	if (freeGradient) {
+		const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+		let scrollIdle: number | undefined;
+		let sweep: Animation | undefined;
+
+		addEventListener("scroll", () => {
+			if (reducedMotion.matches) return;
+
+			if (scrollIdle === undefined) {
+				sweep = freeGradient.getAnimations().find((animation) => animation instanceof CSSAnimation);
+				sweep?.updatePlaybackRate(1.25);
+				freeGradient.classList.add("is-scrolling");
+			}
+
+			clearTimeout(scrollIdle);
+			scrollIdle = window.setTimeout(() => {
+				sweep?.updatePlaybackRate(1);
+				freeGradient.classList.remove("is-scrolling");
+				scrollIdle = undefined;
+			}, 150);
+		}, { passive: true });
+	}
 </script>
