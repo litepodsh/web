@@ -183,6 +183,7 @@ export function pricingMarkdown(locale) {
       "",
       `Price: ${plan.price}${plan.unit ? ` ${plan.unit}` : ""}${plan.key === "cloud" ? ` ${t.perMonth}` : ""}.`,
       "",
+      ...(plan.key === "cloud" ? [t.cloudTrial.join(" "), ""] : []),
       plan.pitch,
       "",
       bullets(plan.features),

@@ -87,7 +87,7 @@ const check = "m3.5 8.5 3 3 6-7";
 								</div>
 								<h2 class="relative mt-5 text-2xl font-[560] tracking-[-.045em]">{plan.name}</h2>
 								<p class="relative mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-									<span class="text-[clamp(2.75rem,5vw,3.75rem)] leading-none font-[560] tracking-[-.04em] tabular-nums">
+									<span class:list={["text-[clamp(2.75rem,5vw,3.75rem)] leading-none font-[560] tracking-[-.04em] tabular-nums", plan.key === "self" && "italic"]}>
 										{plan.price}
 									</span>
 									{plan.key === "cloud" ? (
@@ -98,7 +98,10 @@ const check = "m3.5 8.5 3 3 6-7";
 										plan.unit && <span class="text-[.8125rem] text-lp-muted">{plan.unit}</span>
 									)}
 								</p>
-								<p class="relative mt-5 self-start text-sm leading-[1.6] text-lp-muted">{plan.pitch}</p>
+								<div class="relative mt-5 self-start space-y-2 text-sm leading-[1.6]">
+									{featured && <p class="font-medium"><em>{t.cloudTrial[0]}</em>{" "}{t.cloudTrial[1]}</p>}
+									<p class="text-lp-muted">{plan.pitch}</p>
+								</div>
 								<a
 									href={ctaHref[plan.key]}
 									{...(plan.key === "cloud" ? { "data-umami-event": "cloud-cta-pricing" } : {})}

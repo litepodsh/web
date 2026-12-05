@@ -11,6 +11,7 @@ export const pricing = {
     h1: "Free on your server.\n$3 when we run the panel.",
     lead: "Every plan deploys to servers in your own account. You only choose who operates the control plane: you, or us.",
     perMonth: "/ server slot / month",
+    cloudTrial: ["Free", "trial for 14 days with a monthly subscription or 28 days with an annual subscription."],
     taxNote: "* Plus taxes. Server not included.",
     recommended: "Recommended",
     plans: [
@@ -18,7 +19,7 @@ export const pricing = {
         key: "self",
         label: "Self-hosted",
         name: "Self-hosted",
-        price: "$0",
+        price: "Free",
         unit: "forever",
         pitch: "The whole platform, open source under Apache 2.0. Install it on your server in one command and own every byte.",
         cta: "Install on my server",
@@ -132,6 +133,7 @@ export const pricing = {
     h1: "Gratis en tu servidor.\n$3 si gestionamos el panel.",
     lead: "Todos los planes despliegan en servidores de tu propia cuenta. Solo eliges quién opera el control plane: tú o nosotros.",
     perMonth: "/ slot de servidor / mes",
+    cloudTrial: ["Gratis", "durante 14 días con la suscripción mensual o 28 días con la anual."],
     taxNote: "* Más impuestos. Servidor no incluido.",
     recommended: "Recomendado",
     plans: [
@@ -139,7 +141,7 @@ export const pricing = {
         key: "self",
         label: "Autoalojado",
         name: "Autoalojado",
-        price: "$0",
+        price: "Free",
         unit: "para siempre",
         pitch: "La plataforma completa, open source bajo Apache 2.0. Instálala en tu servidor con un comando y sé dueño de cada byte.",
         cta: "Instalar en mi servidor",
