@@ -1546,7 +1546,7 @@ if [[ ! -f "${env_file}" ]]; then
 	fi
 
 	# Bootstrap-only value: GitHub App callbacks/webhooks use this until you set a real
-	# domain in Settings -> Server Domain after first login, which takes over from then on.
+	# domain under System -> Instance -> General -> Server domain after first login.
 	# No explicit :80 here - browsers omit the default port from the Origin header they
 	# send, and CORS_ORIGINS/origin_guard compare against this value verbatim.
 	public_url="${PUBLIC_URL:-http://${public_ip}}"
@@ -2007,6 +2007,7 @@ if [[ -n "${setup_token}" ]]; then
 	printf '%s%s%s\n' "${c_yellow}" "${setup_token}" "${c_reset}"
 fi
 
+printf '\n%s\n' "To enable automatic HTTPS with Caddy, sign in and open System > Instance > General > Server domain."
 printf '\n%s\n' "Telemetry: one anonymous ping a day, only to know this install exists and is still alive."
 printf '%s\n' "Turn it off after signing in, under System > Telemetry."
 }
