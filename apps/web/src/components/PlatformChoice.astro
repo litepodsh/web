@@ -116,7 +116,16 @@ const containers = [
 						<span data-i18n="copy">{initial.copy}</span>
 					</button>
 				</div>
-				<p class="mt-2 text-xs text-lp-muted" data-i18n="heroCommandNote">{initial.heroCommandNote}</p>
+				<div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs">
+					<p class="text-lp-muted" data-i18n="heroCommandNote">{initial.heroCommandNote}</p>
+					<a
+						href={initial.installOptionsHref}
+						data-install-options
+						class="group inline-flex min-h-11 items-center gap-1.5 font-medium text-lp-muted underline underline-offset-4 hover:text-lp-ink sm:min-h-6">
+						<span data-i18n="installOptions">{initial.installOptions}</span>
+						<ArrowChip />
+					</a>
+				</div>
 				<p class="mt-1 text-xs text-lp-muted" data-i18n="nextNote" data-next-note hidden>{initial.nextNote}</p>
 				<span id="copy-status" data-copy-status class="sr-only" aria-live="polite"></span>
 			</div>

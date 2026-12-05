@@ -165,8 +165,10 @@ const applyLocale = () => {
 		const value = message(node.dataset.i18nAria);
 		if (typeof value === "string") node.setAttribute("aria-label", value);
 	});
-	const infisicalGuide = document.querySelector<HTMLAnchorElement>("[data-infisical-guide]");
+	const infisicalGuide = document.querySelector("[data-infisical-guide]");
 	if (infisicalGuide) infisicalGuide.href = `https://docs.litepod.sh/${locale}/infisical`;
+	const installOptions = document.querySelector("[data-install-options]");
+	if (installOptions) installOptions.href = locales[locale].installOptionsHref;
 
 	setBenefits();
 	setMedia();

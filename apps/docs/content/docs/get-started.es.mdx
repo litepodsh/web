@@ -30,12 +30,24 @@ curl -fsSL https://litepod.sh/install.sh | bash
 curl -fsSL https://litepod.sh/install.sh | bash -s -- --next
 ```
 
-Next recibe primero cada versión candidata. Puedes pasar una instalación stable a next más adelante, pero volver a stable exige `--wipe`.
+Next recibe primero cada versión candidata. Puedes pasar una instalación Stable a Next más adelante. Usa `--stable` para volver a Stable con el instalador.
 
 </Tab>
 </Tabs>
 
 La instalación rootless por defecto guarda Litepod en `~/litepod`. Al terminar, el instalador muestra la URL del servidor y activa el inicio automático tras un reinicio.
+
+### Parámetros de instalación
+
+Apunta los registros DNS de tu dominio al servidor y permite el tráfico entrante TCP en los puertos 80 y 443. Escribe el dominio cuando lo pida el instalador de Linux o pásalo como parámetro para saltarte la pregunta.
+
+```bash
+curl -fsSL https://litepod.sh/install.sh | bash -s -- --domain panel.example.com
+```
+
+Caddy emite y renueva el certificado. El instalador muestra la URL HTTPS y el token después de verificar la conexión. Si se agota el tiempo de espera, revisa el DNS y el firewall y vuelve a ejecutar el mismo comando.
+
+Usa `--next` para elegir el canal Next y `--stable` para volver al canal Stable en una instalación existente. La opción `--wipe` solicita una reinstalación destructiva y requiere confirmación. Ejecuta el instalador con `--help` para ver los parámetros disponibles.
 
 ### Alpine Linux
 
@@ -71,7 +83,7 @@ El instalador agrega Caddy, Redis y DuckDB desde paquetes y arranca los servicio
 
 Abre en el navegador la URL que imprime el instalador y crea la primera cuenta. La primera cuenta será administradora del sistema. El formulario pide el token de instalación que el instalador imprime al final; también queda en el `.env` de la carpeta de instalación como `SETUP_TOKEN`.
 
-Configura tu dominio real en **Settings → Server Domain** antes de usar workloads de producción.
+Si omitiste HTTPS durante la instalación, configura tu dominio en **Sistema → Instancia → General → Dominio del servidor**.
 
 ## 3. Despliega algo
 
@@ -87,7 +99,7 @@ Crea una organización y proyecto; después agrega una aplicación o base de dat
 
 En **Settings → Backups**, configura un bucket S3-compatible privado y cifrado, y realiza un backup antes de depender del servidor. Litepod respalda su base de datos, configuración de despliegues, artefactos estáticos, iconos y secretos de la stack; los volúmenes y bases de datos de aplicaciones requieren su propia estrategia de backup.
 
-Guarda una copia de `.env` fuera del servidor y ensaya una restauración en staging. Ejecutar nuevamente el instalador en el mismo canal repara la stack sin borrar su base ni sus volúmenes. Para pasar una instalación stable existente al canal next, ejecuta de nuevo el instalador con `--next`: conserva tus datos, guarda un respaldo `litepod_data-before-next-*.tar` en el directorio de instalación y cambia el canal de actualización. Volver a stable está bloqueado por defecto porque next puede haber corrido migraciones que stable no conoce; `--wipe` es destructivo y exige dos confirmaciones.
+Guarda una copia de `.env` fuera del servidor y ensaya una restauración en staging. Ejecutar nuevamente el instalador en el mismo canal repara la instalación sin borrar su base ni sus volúmenes. Antes de pasar de Stable a Next, el instalador verifica un punto de recuperación. Al volver con `--stable`, conserva los datos actuales si Stable puede leerlos. Si hay cambios incompatibles, ofrece restaurar el punto guardado.
 
 ```bash
 curl -fsSL https://litepod.sh/install.sh | bash -s -- --next

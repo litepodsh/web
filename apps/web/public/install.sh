@@ -112,14 +112,32 @@ parse_channel() {
 	'1:--wipe') printf '%s\n' stable ;;
 	'2:--next --wipe'|'2:--wipe --next') printf '%s\n' next ;;
 	'1:--help')
-		printf '%s\n' 'Usage: bash install.sh [--next | --stable] [--wipe]'
+		printf '%s\n' 'Usage: bash install.sh [--next | --stable] [--wipe] [--domain DOMAIN]'
 		return 0
 		;;
 	*)
-		printf '%s\n' 'Usage: bash install.sh [--next | --stable] [--wipe]' >&2
+		printf '%s\n' 'Usage: bash install.sh [--next | --stable] [--wipe] [--domain DOMAIN]' >&2
 		return 1
 		;;
 	esac
+}
+
+parse_install_options() {
+	install_channel_args=()
+	install_domain_arg=''
+	while [[ "$#" -gt 0 ]]; do
+		if [[ "$1" == --domain ]]; then
+			if [[ -n "${install_domain_arg}" || -z "${2:-}" || "$2" == -* ]]; then
+				printf '%s\n' 'Pass --domain DOMAIN once, with a domain name.' >&2
+				return 1
+			fi
+			install_domain_arg="$2"
+			shift 2
+		else
+			install_channel_args+=("$1")
+			shift
+		fi
+	done
 }
 
 has_wipe_flag() {
@@ -645,7 +663,107 @@ cleanup_deployed_workloads() {
 	done <<< "${all_volumes}"
 }
 
+read_install_https_domain() {
+	local domain="${LITEPOD_HTTPS_DOMAIN:-}"
+	if [[ -z "${LITEPOD_HTTPS_DOMAIN+x}" ]] && { : </dev/tty; } 2>/dev/null; then
+		printf 'Domain for automatic HTTPS (Enter to skip): ' >&2
+		IFS= read -r domain </dev/tty || return 1
+	fi
+	[[ -n "${domain}" ]] || return 0
+	python3 - "${domain}" "$1" <<'PY'
+import ipaddress
+import re
+import socket
+import subprocess
+import sys
+
+domain = sys.argv[1].strip().lower()
+if domain.endswith("."):
+    domain = domain[:-1]
+label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+labels = domain.split(".")
+if len(domain) > 253 or len(labels) < 2 or labels[-1].isdigit() or not all(re.fullmatch(label, part) for part in labels):
+    sys.exit("Enter a domain name without a scheme, port, or path.")
+try:
+    addresses = {ipaddress.ip_address(info[4][0]) for info in socket.getaddrinfo(domain, 443, type=socket.SOCK_STREAM)}
+except socket.gaierror:
+    sys.exit(f"{domain} does not resolve. Set its DNS records and rerun the installer.")
+expected = {ipaddress.ip_address(sys.argv[2])}
+if any(address.version == 6 for address in addresses - expected):
+    probe = subprocess.run(["curl", "-fsS6", "--max-time", "5", "https://api64.ipify.org"], capture_output=True, text=True)
+    if probe.returncode == 0:
+        expected.add(ipaddress.ip_address(probe.stdout.strip()))
+if not addresses or not addresses <= expected:
+    sys.exit(f"{domain} resolves to {', '.join(map(str, sorted(addresses, key=str)))}, which does not match this server. Check its A and AAAA records.")
+print(domain)
+PY
+}
+
+write_install_https_config() {
+	# Keep the managed IDs and listener names used by API route reconciliation.
+	python3 - "$1" "$2" <<'PY'
+import json
+import sys
+
+domain, sockets = sys.argv[1:]
+host = [{"host": [domain]}]
+not_found = {"handle": [{"handler": "static_response", "status_code": 404}]}
+https = {
+    "listen": [":443"],
+    "automatic_https": {"disable_redirects": True},
+    "tls_connection_policies": [{"match": {"sni": [domain]}}],
+    "routes": [{
+        "@id": "litepod-server-domain",
+        "match": host,
+        "handle": [{"handler": "reverse_proxy", "upstreams": [{"dial": "litepod-api:6001"}]}],
+        "terminal": True,
+    }, not_found],
+}
+http = {
+    "listen": [":80"],
+    "automatic_https": {"disable": True},
+    "routes": [{
+        "match": host,
+        "handle": [{
+            "handler": "static_response",
+            "status_code": 308,
+            "headers": {"Location": ["https://{http.request.host}{http.request.uri}"]},
+        }],
+        "terminal": True,
+    }, not_found],
+}
+if sockets == "true":
+    https.update(listen=["fd/4", "fdgram/5"], listen_protocols=[["h1", "h2"], ["h3"]])
+    http.update(listen=["fd/3"], listen_protocols=[["h1", "h2"]])
+print(json.dumps({
+    "admin": {"listen": "unix//run/caddy-admin/admin.sock"},
+    "apps": {
+        "http": {"servers": {"srv0": https, "litepod_http": http}},
+        "tls": {"automation": {"policies": [{
+            "@id": "litepod-server-domain-tls",
+            "subjects": [domain],
+        }]}},
+    },
+}))
+PY
+}
+
+wait_for_install_https() {
+	local domain="$1" health deadline=$((SECONDS + 120))
+	while (( SECONDS < deadline )); do
+		if health="$(curl -fsS --noproxy '*' --max-time 5 --resolve "${domain}:443:127.0.0.1" "https://${domain}/health" 2>/dev/null)" &&
+			python3 -c 'import json, sys; health = json.load(sys.stdin); sys.exit(health.get("database") != "up" or health.get("caddy") != "up")' <<<"${health}"; then
+			return 0
+		fi
+		sleep 2
+	done
+	printf '%s\n' "HTTPS is not ready for ${domain}. Check its DNS, inbound TCP ports 80/443, and Caddy logs, then rerun the installer." >&2
+	return 1
+}
+
 main() {
+parse_install_options "$@" || return 1
+set -- "${install_channel_args[@]}"
 if [[ "$#" -eq 1 && "$1" == --help ]]; then
 	parse_channel --help
 	return 0
@@ -956,8 +1074,8 @@ After=litepod-caddy.socket
 Image=docker.io/library/caddy:${caddy_image_tag}
 ContainerName=litepod-caddy
 Network=litepod-network
-Exec=caddy run --resume --config /etc/caddy/Caddyfile --adapter caddyfile
-Volume=${install_dir}/Caddyfile:/etc/caddy/Caddyfile:ro
+Exec=caddy run --resume --config /etc/caddy/${caddy_config_file}
+Volume=${install_dir}/${caddy_config_file}:/etc/caddy/${caddy_config_file}:ro
 Volume=litepod_caddy_data:/data
 Volume=litepod_caddy_config:/config
 Volume=litepod_caddy_admin:/run/caddy-admin
@@ -1280,6 +1398,14 @@ if [[ "${1:-}" == --stable && ! -f "${env_file}" ]]; then
 	exit 1
 fi
 if [[ -f "${env_file}" ]]; then
+	if [[ -n "${install_domain_arg}" ]] && ! has_wipe_flag "$@"; then
+		saved_https_domain="$(sed -n 's/^LITEPOD_INSTALL_HTTPS_DOMAIN=//p' "${env_file}" | head -n 1)"
+		requested_https_domain="${install_domain_arg,,}"
+		if [[ "${requested_https_domain%.}" != "${saved_https_domain}" ]]; then
+			printf '%s\n' 'Use --domain on a new installation. Change an existing domain in System > Instance > General.' >&2
+			exit 1
+		fi
+	fi
 	current_channel="$(sed -n 's/^LITEPOD_UPDATE_CHANNEL=//p' "${env_file}" | head -n 1)"
 	current_channel="${current_channel:-stable}"
 	if ! can_change_channel "${current_channel}" "${requested_channel}" "${allow_wipe}"; then
@@ -1549,7 +1675,21 @@ if [[ ! -f "${env_file}" ]]; then
 	# domain under System -> Instance -> General -> Server domain after first login.
 	# No explicit :80 here - browsers omit the default port from the Origin header they
 	# send, and CORS_ORIGINS/origin_guard compare against this value verbatim.
+	if [[ -n "${install_domain_arg}" ]]; then
+		install_https_domain="$(LITEPOD_HTTPS_DOMAIN="${install_domain_arg}" read_install_https_domain "${public_ip}")" || exit 1
+	else
+		install_https_domain="$(read_install_https_domain "${public_ip}")" || exit 1
+	fi
 	public_url="${PUBLIC_URL:-http://${public_ip}}"
+	if [[ -n "${install_https_domain}" ]]; then
+		if ! podman_object_is_absent volume litepod_data ||
+			! podman_object_is_absent volume litepod_caddy_config ||
+			! podman_object_is_absent container litepod-caddy; then
+			printf '%s\n' 'Existing Litepod resources found. Use the original installation directory before configuring HTTPS.' >&2
+			exit 1
+		fi
+		public_url="https://${install_https_domain}"
+	fi
 
 	cat > "${env_file}" <<-EOF
  HASH_SECRET=${hash_secret}
@@ -1562,6 +1702,7 @@ if [[ ! -f "${env_file}" ]]; then
 	TURNSTILE_SECRET=${turnstile_secret}
 	LITEPOD_PUBLIC_IP=${public_ip}
 	PUBLIC_URL=${public_url}
+	LITEPOD_INSTALL_HTTPS_DOMAIN=${install_https_domain}
 	LITEPOD_IMAGE_REPO=${litepod_image_repo}
 	LITEPOD_IMAGE_TAG=${litepod_image_tag}
 	LITEPOD_UPDATE_CHANNEL=${requested_channel}
@@ -1847,12 +1988,18 @@ configure_local_console_ssh
 
 use_caddy_sockets=false
 caddy_socket_activation_supported && use_caddy_sockets=true
-caddy_bind=''
-if [[ "${use_caddy_sockets}" == true ]]; then
-	caddy_bind=$'\tbind fd/3\n'
-fi
+install_https_domain="$(sed -n 's/^LITEPOD_INSTALL_HTTPS_DOMAIN=//p' "${env_file}" | head -n 1)"
+caddy_config_file=Caddyfile
+if [[ -n "${install_https_domain}" ]]; then
+	caddy_config_file=caddy.json
+	write_install_https_config "${install_https_domain}" "${use_caddy_sockets}" > "${install_dir}/${caddy_config_file}"
+else
+	caddy_bind=''
+	if [[ "${use_caddy_sockets}" == true ]]; then
+		caddy_bind=$'\tbind fd/3\n'
+	fi
 
-cat > "${install_dir}/Caddyfile" <<-EOF
+	cat > "${install_dir}/Caddyfile" <<-EOF
 {
 	# Unix socket on a volume only caddy and app mount: apps on litepod-network cannot reach it.
 	admin unix//run/caddy-admin/admin.sock
@@ -1864,6 +2011,7 @@ ${caddy_bind}	# Container name, not the \`app\` service name - a deployed app's 
 	reverse_proxy litepod-api:6001
 }
 EOF
+fi
 
 # Dragonfly starts one thread per CPU and needs 256MiB each out of 80% of RAM, and exits
 # otherwise; cap threads at ~512MiB of RAM each so small hosts boot.
@@ -1877,14 +2025,14 @@ services:
   caddy:
     image: docker.io/library/caddy:\${CADDY_IMAGE_TAG:-${caddy_image_tag}}
     container_name: litepod-caddy
-    command: ["caddy", "run", "--resume", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    command: ["caddy", "run", "--resume", "--config", "/etc/caddy/${caddy_config_file}"]
     ports:
       - "80:80"
       - "443:443"
       # HTTP/3 (QUIC); Caddy already advertises h3 on its :443 listener.
       - "443:443/udp"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./${caddy_config_file}:/etc/caddy/${caddy_config_file}:ro
       - caddy_data:/data
       - caddy_config:/config
       - caddy_admin:/run/caddy-admin
@@ -1927,6 +2075,7 @@ services:
       LITEPOD_CONTAINER_NAME: litepod-api
       LITEPOD_PUBLIC_IP: \${LITEPOD_PUBLIC_IP:?Set LITEPOD_PUBLIC_IP in .env}
       PUBLIC_URL: \${PUBLIC_URL:?Set PUBLIC_URL in .env}
+      LITEPOD_INSTALL_HTTPS_DOMAIN: \${LITEPOD_INSTALL_HTTPS_DOMAIN:-}
       CORS_ORIGINS: \${PUBLIC_URL:?Set PUBLIC_URL in .env}
       RESEND_API_KEY: \${RESEND_API_KEY:-}
       TURNSTILE_SECRET: \${TURNSTILE_SECRET:-}
@@ -1993,21 +2142,35 @@ if [[ "${podman_mode}" == rootless ]]; then
 fi
 
 reported_ip="$(grep -m1 '^LITEPOD_PUBLIC_IP=' "${env_file}" | cut -d= -f2-)"
+setup_token="$(grep -m1 '^SETUP_TOKEN=' "${env_file}" | cut -d= -f2- || true)"
+open_url="http://${reported_ip}/"
+if [[ -n "${install_https_domain}" ]]; then
+	open_url="https://${install_https_domain}/"
+	if [[ ! -f "${install_dir}/.https-setup-ready" ]]; then
+		printf '%s\n' "Waiting for a trusted HTTPS certificate for ${install_https_domain}..."
+		wait_for_install_https "${install_https_domain}" || exit 1
+		touch "${install_dir}/.https-setup-ready"
+	else
+		open_url='Use the domain configured in System > Instance > General.'
+		setup_token=''
+	fi
+fi
 
 printf '\n%s%s%s\n\n' "${c_green}" "Litepod is running." "${c_reset}"
-printf '  %-10s%s%s%s\n' "Open:" "${c_bold}" "http://${reported_ip}/" "${c_reset}"
+printf '  %-10s%s%s%s\n' "Open:" "${c_bold}" "${open_url}" "${c_reset}"
 printf '  %-10s%s\n' "Version:" "${litepod_image_tag} (${requested_channel})"
 printf '  %-10s%s\n' "Files:" "${install_dir}"
 printf '  %-10s%s\n' "Docs:" "https://docs.litepod.sh"
 
 # Not indented, so copying the whole line cannot add spaces to the token.
-setup_token="$(grep -m1 '^SETUP_TOKEN=' "${env_file}" | cut -d= -f2- || true)"
 if [[ -n "${setup_token}" ]]; then
 	printf '\n%s\n' "Setup token, needed once to create the first administrator (also in ${env_file}):"
 	printf '%s%s%s\n' "${c_yellow}" "${setup_token}" "${c_reset}"
 fi
 
-printf '\n%s\n' "To enable automatic HTTPS with Caddy, sign in and open System > Instance > General > Server domain."
+if [[ -z "${install_https_domain}" ]]; then
+	printf '\n%s\n' "To enable automatic HTTPS with Caddy, sign in and open System > Instance > General > Server domain."
+fi
 printf '\n%s\n' "Telemetry: one anonymous ping a day, only to know this install exists and is still alive."
 printf '%s\n' "Turn it off after signing in, under System > Telemetry."
 }
