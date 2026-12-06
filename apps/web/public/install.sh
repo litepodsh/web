@@ -26,6 +26,161 @@
 #   curl -fsSL https://litepod.sh/install.sh | bash -s -- --wipe
 set -euo pipefail
 
+print_install_intro() {
+	if [[ -t 1 && "${TERM:-}" != dumb ]]; then
+		# Fade from the favicon orange toward the dark UI accent.
+		local color line
+		while IFS='|' read -r color line; do
+			if [[ -z "${NO_COLOR:-}" ]]; then
+				printf '\e[38;2;%sm%s\e[0m\n' "${color}" "${line}"
+			else
+				printf '%s\n' "${line}"
+			fi
+		done <<'BANNER'
+212;65;11|  ██╗    ██╗ ██████╗ █████╗ ████╗   ████╗  ████╗
+218;70;14|  ██║    ██║ ╚═██╔═╝ ██╔══╝ ██╔██╗ ██╔═██╗ ██╔██╗
+225;76;16|  ██║    ██║   ██║   ████╗  ████╔╝ ██║ ██║ ██║██║
+231;81;19|  ██║    ██║   ██║   ██╔═╝  ██╔═╝  ██║ ██║ ██║██║
+238;87;21|  █████╗ ██║   ██║   █████╗ ██║    ╚████╔╝ ████╔╝
+244;92;24|  ╚════╝ ╚═╝   ╚═╝   ╚════╝ ╚═╝     ╚═══╝  ╚═══╝
+BANNER
+		printf '\n'
+	fi
+	printf 'Starting Litepod installation%s...\n\n' "${1:-}"
+}
+
+# Keep the progress UI here because each published installer runs standalone.
+install_progress_start() {
+	install_log_file="$(mktemp "${1}/litepod-install.XXXXXXXX")" || return 0
+	install_step_number=0
+	install_preview_pid=''
+	install_active_title=''
+	install_animate=false
+	trap 'install_progress_exit "$?"' EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+
+	[[ -t 1 && -t 2 && -n "${TERM:-}" && "${TERM}" != dumb && "${LITEPOD_INSTALL_VERBOSE:-}" != 1 ]] || return 0
+	{ : </dev/tty; } 2>/dev/null || return 0
+	local rows columns
+	read -r rows columns < <(stty size </dev/tty) || return 0
+	(( rows == 0 || rows >= 8 )) && (( columns == 0 || columns >= 54 )) || return 0
+	# Let sudo ask for credentials before drawing a live step.
+	if [[ "${as_root}" == false ]]; then
+		sudo -v || return 0
+	fi
+	install_animate=true
+	install_running_color='' install_done_color='' install_failed_color='' install_color_reset=''
+	if [[ -z "${NO_COLOR:-}" ]]; then
+		# Reverse uses the theme's own contrast. Success and error set both colors.
+		install_running_color=$'\e[7m'
+		install_done_color=$'\e[30;102m'
+		install_failed_color=$'\e[97;41m'
+		install_color_reset=$'\e[0m'
+	fi
+}
+
+install_preview_lines() {
+	local log="$1" width="$2" offset="${3:-0}" size count
+	size="$(wc -c < "${log}")"
+	count=$(( size - offset ))
+	tail -c "$(( count > 8192 ? 8192 : count ))" -- "${log}" | tr '\r' '\n' | LC_ALL=C awk -v width="${width}" '
+		{
+			gsub(/\033\[[0-?]*[ -\/]*[@-~]/, "")
+			gsub(/\t/, "    ")
+			gsub(/[[:cntrl:]]/, "")
+			if (length) lines[count++ % 5] = substr($0, 1, width)
+		}
+		END { for (i = (count > 5 ? count - 5 : 0); i < count; i++) print lines[i % 5] }
+	'
+}
+
+install_step() {
+	local title="$1"
+	shift
+	if [[ -z "${install_log_file:-}" ]]; then
+		"$@"
+		return
+	fi
+
+	local number="$(( ++install_step_number ))" heading
+	printf '\n== %s ==\n' "${title}" >> "${install_log_file}"
+	install_active_title="${title}"
+	install_step_offset="$(wc -c < "${install_log_file}")"
+	if [[ "${install_animate}" == false ]]; then
+		printf '  [%s] %s\n' "${number}" "${title}"
+		"$@" >> "${install_log_file}" 2>&1
+		install_active_title=''
+		return
+	fi
+
+	local -a frames
+	case "${number}" in
+		2) frames=(' < ' ' ^ ' ' > ' ' v ') ;;
+		3) frames=(' + ' ' x ') ;;
+		4) frames=(' o ' ' O ' ' @ ' ' O ') ;;
+		5) frames=('>  ' ' > ' '  >' ' > ') ;;
+		6) frames=('  #' ' ##' '###' '## ' '#  ') ;;
+		*) frames=(' | ' ' / ' ' - ' ' \ ') ;;
+	esac
+	printf -v heading '  v [%s] %s  %s running' "${number}" "${title}" "${install_running_color}"
+	printf '%s [%s] %s\n\n\n\n\n\n' "${heading}" "${frames[0]}" "${install_color_reset}"
+
+	(
+		local preview line frame rows columns frame_index=0
+		while true; do
+			sleep 0.2
+			frame_index=$(( (frame_index + 1) % ${#frames[@]} ))
+			read -r rows columns < <(stty size </dev/tty) || exit 0
+			preview="$(install_preview_lines "${install_log_file}" "$(( ${columns:-0} > 4 ? columns - 4 : 76 ))" "${install_step_offset}")"
+			printf -v frame '\e[6A\r\e[2K%s [%s] %s\n' "${heading}" "${frames[frame_index]}" "${install_color_reset}"
+			for _ in 1 2 3 4 5; do
+				IFS= read -r line || true
+				frame+=$'\e[2K'"    ${line}"$'\n'
+			done <<< "${preview}"
+			printf '%s' "${frame}"
+		done
+	) 9<&- &
+	install_preview_pid=$!
+
+	# Run in the current shell so the step keeps its state and errexit semantics.
+	"$@" >> "${install_log_file}" 2>&1
+
+	install_close_preview
+	install_active_title=''
+	printf '  > [%s] %s  %s done %s\n' "${number}" "${title}" "${install_done_color}" "${install_color_reset}"
+}
+
+install_close_preview() {
+	kill "${install_preview_pid}" 2>/dev/null || true
+	wait "${install_preview_pid}" 2>/dev/null || true
+	install_preview_pid=''
+	printf '\e[6A\r\e[J'
+}
+
+install_progress_exit() {
+	local status="$1"
+	if [[ -n "${install_preview_pid}" ]]; then
+		install_close_preview
+		printf '  ! [%s] %s  %s failed %s (exit %s)\n' \
+			"${install_step_number}" "${install_active_title}" "${install_failed_color}" "${install_color_reset}" "${status}" >&2
+	fi
+	if (( status != 0 )); then
+		if [[ -n "${install_active_title}" ]]; then
+			tail -c "+$(( install_step_offset + 1 ))" -- "${install_log_file}" | tail -n 12 >&2
+		fi
+		printf 'Installation log: %s\n' "${install_log_file}" >&2
+	else
+		printf '\nInstallation log: %s\n' "${install_log_file}"
+	fi
+}
+
+install_ip_url() {
+	local ip="$1"
+	[[ "${ip}" == *:* ]] && ip="[${ip}]"
+	printf 'http://%s' "${ip}"
+}
+
 # Inspect the exact release image without starting the Litepod API.
 channel_image_migrations() {
 	podman_user_run podman run --rm --network none --read-only --entrypoint /bin/sh "$1" -ec \
@@ -830,6 +985,7 @@ is_alpine() {
 }
 
 requested_channel="$(parse_channel "$@")"
+print_install_intro
 allow_wipe=false
 has_wipe_flag "$@" && allow_wipe=true
 
@@ -1425,7 +1581,31 @@ if [[ -f "${env_file}" ]]; then
 		return
 	fi
 fi
+detect_public_ip() {
+	local ip
+	ip="$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null)" \
+		|| ip="$(curl -fsS4 --max-time 5 https://ifconfig.me 2>/dev/null)" \
+		|| ip="$(curl -fsS4 --max-time 5 https://icanhazip.com 2>/dev/null | tr -d '[:space:]')" \
+		|| true
+	printf '%s' "${ip}"
+}
+
 resolve_litepod_image_tag
+if [[ ! -f "${env_file}" || "${allow_wipe}" == true ]]; then
+	public_ip="${LITEPOD_PUBLIC_IP:-$(detect_public_ip)}"
+
+	if [[ -z "${public_ip}" ]]; then
+		printf '%s\n' "Could not auto-detect the host's public IP (no outbound internet?)." >&2
+		printf '%s\n' "Set LITEPOD_PUBLIC_IP and rerun this script." >&2
+		exit 1
+	fi
+
+	if [[ -n "${install_domain_arg}" ]]; then
+		install_https_domain="$(LITEPOD_HTTPS_DOMAIN="${install_domain_arg}" read_install_https_domain "${public_ip}")" || exit 1
+	else
+		install_https_domain="$(read_install_https_domain "${public_ip}")" || exit 1
+	fi
+fi
 if [[ -f "${env_file}" && "${allow_wipe}" == true ]]; then
 	resolve_then_confirm_channel_wipe "${current_channel}" "${requested_channel}" true wipe_channel_installation
 fi
@@ -1436,14 +1616,19 @@ chmod 755 "${install_dir}"
 # every later `runuser -u podman_user` below doesn't warn "cannot chdir to /root".
 cd "${install_dir}"
 
-if ! command -v curl >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || \
-   ! command -v podman >/dev/null 2>&1 || ! command -v podman-compose >/dev/null 2>&1 || \
-   { is_alpine && [[ ! -x /etc/init.d/podman ]]; }; then
-	install_packages
-fi
+prepare_system_packages() {
+	if ! command -v curl >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || \
+	   ! command -v podman >/dev/null 2>&1 || ! command -v podman-compose >/dev/null 2>&1 || \
+	   { is_alpine && [[ ! -x /etc/init.d/podman ]]; }; then
+		install_packages
+	fi
 
-configure_default_registry
-configure_fail2ban
+	configure_default_registry
+	configure_fail2ban
+}
+
+install_progress_start "$PWD"
+install_step "Update system packages" prepare_system_packages
 
 check_host_resources() {
 	local cores mem_kb mem_gib recommended_concurrency
@@ -1557,70 +1742,75 @@ ensure_earlyoom
 
 # ── Podman setup ─────────────────────────────────────────────────────────────
 
-if [[ "${podman_mode}" == rootful ]]; then
-	if is_alpine; then
-		# cgroups is a boot service the podman init script depends on. The podman
-		# service answers on /run/podman/podman.sock and restarts always/unless-stopped
-		# containers when it starts.
-		openrc_enable_now cgroups boot
-		openrc_enable_now podman
-		for _ in 1 2 3 4 5 6 7 8 9 10; do
-			[[ -S /run/podman/podman.sock ]] && break
-			sleep 1
-		done
+prepare_podman() {
+	if [[ "${podman_mode}" == rootful ]]; then
+		if is_alpine; then
+			# cgroups is a boot service the podman init script depends on. The podman
+			# service answers on /run/podman/podman.sock and restarts always/unless-stopped
+			# containers when it starts.
+			openrc_enable_now cgroups boot
+			openrc_enable_now podman
+			for _ in 1 2 3 4 5 6 7 8 9 10; do
+				[[ -S /run/podman/podman.sock ]] && break
+				sleep 1
+			done
+		else
+			as_root_run systemctl enable --now podman.socket podman-restart.service
+		fi
+		as_root_run podman network exists litepod-network || as_root_run podman network create litepod-network
+		podman_socket_path=/run/podman/podman.sock
 	else
-		as_root_run systemctl enable --now podman.socket podman-restart.service
-	fi
-	as_root_run podman network exists litepod-network || as_root_run podman network create litepod-network
-	podman_socket_path=/run/podman/podman.sock
-else
-	uid="$(id -u "${podman_user}")"
-	if [[ "$(loginctl show-user "${podman_user}" -p Linger --value 2>/dev/null)" != yes ]]; then
-		as_root_run loginctl enable-linger "${podman_user}"
-	fi
-	if ! systemctl is-active --quiet "user@${uid}.service" 2>/dev/null; then
-		as_root_run systemctl start "user@${uid}.service" 2>/dev/null || true
-	fi
-	if [[ "${as_root}" == true ]]; then
-		podman_user_run systemctl --user enable --now podman.socket
-		podman_user_run systemctl --user enable --now podman-restart.service
-	else
-		export XDG_RUNTIME_DIR="/run/user/${uid}"
-		export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${uid}/bus"
-		systemctl --user enable --now podman.socket
-		systemctl --user enable --now podman-restart.service
-	fi
-	configure_rootless_network
-	podman_user_run bash -c 'podman network exists litepod-network || podman network create litepod-network'
-	podman_socket_path="/run/user/${uid}/podman/podman.sock"
+		uid="$(id -u "${podman_user}")"
+		if [[ "$(loginctl show-user "${podman_user}" -p Linger --value 2>/dev/null)" != yes ]]; then
+			as_root_run loginctl enable-linger "${podman_user}"
+		fi
+		if ! systemctl is-active --quiet "user@${uid}.service" 2>/dev/null; then
+			as_root_run systemctl start "user@${uid}.service" 2>/dev/null || true
+		fi
+		if [[ "${as_root}" == true ]]; then
+			podman_user_run systemctl --user enable --now podman.socket
+			podman_user_run systemctl --user enable --now podman-restart.service
+		else
+			export XDG_RUNTIME_DIR="/run/user/${uid}"
+			export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${uid}/bus"
+			systemctl --user enable --now podman.socket
+			systemctl --user enable --now podman-restart.service
+		fi
+		configure_rootless_network
+		podman_user_run bash -c 'podman network exists litepod-network || podman network create litepod-network'
+		podman_socket_path="/run/user/${uid}/podman/podman.sock"
 
-	# Rootless Podman can't bind ports <1024 (80/443 for Caddy) unless the
-	# kernel allows it. Lower the floor to 80 and persist it across reboots.
-	unpriv_port_start="$(sysctl -n net.ipv4.ip_unprivileged_port_start 2>/dev/null || echo 1024)"
-	if (( unpriv_port_start > 80 )); then
-		printf 'Rootless Podman needs net.ipv4.ip_unprivileged_port_start <= 80 to bind :80/:443 (Caddy).\n'
-		printf 'Currently %s — lowering it to 80 via sudo sysctl, persisted in /etc/sysctl.d.\n' "${unpriv_port_start}"
-		as_root_run sysctl -w net.ipv4.ip_unprivileged_port_start=80
-		printf 'net.ipv4.ip_unprivileged_port_start=80\n' | as_root_run tee /etc/sysctl.d/90-litepod-rootless-ports.conf >/dev/null
-
+		# Rootless Podman can't bind ports <1024 (80/443 for Caddy) unless the
+		# kernel allows it. Lower the floor to 80 and persist it across reboots.
 		unpriv_port_start="$(sysctl -n net.ipv4.ip_unprivileged_port_start 2>/dev/null || echo 1024)"
 		if (( unpriv_port_start > 80 )); then
-			printf '%s\n' "Warning: sysctl still reports ${unpriv_port_start} after the change — some hosts" >&2
-			printf '%s\n' "(containers/restricted VMs) block this at the hypervisor level. Caddy will fail to" >&2
-			printf '%s\n' "bind :80/:443 below. Ask your host provider to allow it, or run rootful Podman" >&2
-			printf '%s\n' "instead (sudo bash install.sh -> choose rootful)." >&2
-		else
-			printf 'Confirmed: net.ipv4.ip_unprivileged_port_start is now %s.\n' "${unpriv_port_start}"
+			printf 'Rootless Podman needs net.ipv4.ip_unprivileged_port_start <= 80 to bind :80/:443 (Caddy).\n'
+			printf 'Currently %s — lowering it to 80 via sudo sysctl, persisted in /etc/sysctl.d.\n' "${unpriv_port_start}"
+			as_root_run sysctl -w net.ipv4.ip_unprivileged_port_start=80
+			printf 'net.ipv4.ip_unprivileged_port_start=80\n' | as_root_run tee /etc/sysctl.d/90-litepod-rootless-ports.conf >/dev/null
+
+			unpriv_port_start="$(sysctl -n net.ipv4.ip_unprivileged_port_start 2>/dev/null || echo 1024)"
+			if (( unpriv_port_start <= 80 )); then
+				printf 'Confirmed: net.ipv4.ip_unprivileged_port_start is now %s.\n' "${unpriv_port_start}"
+			fi
 		fi
 	fi
-fi
 
-if [[ ! -S "${podman_socket_path}" ]]; then
-	printf '%s\n' "Podman's ${podman_mode} socket was not created at ${podman_socket_path}." >&2
-	exit 1
-fi
+	if [[ ! -S "${podman_socket_path}" ]]; then
+		printf '%s\n' "Podman's ${podman_mode} socket was not created at ${podman_socket_path}." >&2
+		exit 1
+	fi
 
-podman_socket="unix://${podman_socket_path}"
+	podman_socket="unix://${podman_socket_path}"
+}
+
+install_step "Configure Podman" prepare_podman
+if [[ "${podman_mode}" == rootless ]] && (( unpriv_port_start > 80 )); then
+	printf '%s\n' "Warning: sysctl still reports ${unpriv_port_start} after the change — some hosts" >&2
+	printf '%s\n' "(containers/restricted VMs) block this at the hypervisor level. Caddy will fail to" >&2
+	printf '%s\n' "bind :80/:443 below. Ask your host provider to allow it, or run rootful Podman" >&2
+	printf '%s\n' "instead (sudo bash install.sh -> choose rootful)." >&2
+fi
 
 if [[ "${podman_mode}" == rootful ]]; then
 	boot_exec_start="$(systemctl show podman-restart.service --property=ExecStart --value 2>/dev/null || true)"
@@ -1644,15 +1834,6 @@ else
 		"${c_red}" "${c_reset}" "${podman_socket}"
 fi
 
-detect_public_ip() {
-	local ip
-	ip="$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null)" \
-		|| ip="$(curl -fsS4 --max-time 5 https://ifconfig.me 2>/dev/null)" \
-		|| ip="$(curl -fsS4 --max-time 5 https://icanhazip.com 2>/dev/null | tr -d '[:space:]')" \
-		|| true
-	printf '%s' "${ip}"
-}
-
 resend_api_key="${RESEND_API_KEY:-}"
 turnstile_secret="${TURNSTILE_SECRET:-}"
 
@@ -1663,24 +1844,7 @@ if [[ ! -f "${env_file}" ]]; then
 	metrics_password="$(openssl rand -hex 16)"
 	dfly_password="$(openssl rand -hex 32)"
 	setup_token="$(openssl rand -hex 32)"
-	public_ip="${LITEPOD_PUBLIC_IP:-$(detect_public_ip)}"
-
-	if [[ -z "${public_ip}" ]]; then
-		printf '%s\n' "Could not auto-detect the host's public IP (no outbound internet?)." >&2
-		printf '%s\n' "Set LITEPOD_PUBLIC_IP and rerun this script." >&2
-		exit 1
-	fi
-
-	# Bootstrap-only value: GitHub App callbacks/webhooks use this until you set a real
-	# domain under System -> Instance -> General -> Server domain after first login.
-	# No explicit :80 here - browsers omit the default port from the Origin header they
-	# send, and CORS_ORIGINS/origin_guard compare against this value verbatim.
-	if [[ -n "${install_domain_arg}" ]]; then
-		install_https_domain="$(LITEPOD_HTTPS_DOMAIN="${install_domain_arg}" read_install_https_domain "${public_ip}")" || exit 1
-	else
-		install_https_domain="$(read_install_https_domain "${public_ip}")" || exit 1
-	fi
-	public_url="${PUBLIC_URL:-http://${public_ip}}"
+	public_url="${PUBLIC_URL:-$(install_ip_url "${public_ip}")}"
 	if [[ -n "${install_https_domain}" ]]; then
 		if ! podman_object_is_absent volume litepod_data ||
 			! podman_object_is_absent volume litepod_caddy_config ||
@@ -1894,10 +2058,12 @@ EOF
 chmod +x "${install_dir}/railpack-builder/scripts/railpack-build.sh"
 chmod +x "${install_dir}/railpack-builder/scripts/railpack-prepare.sh"
 
-if ! podman_user_run podman image exists localhost/litepod-railpack-builder:rootless-v2; then
-	printf '%s\n' "Building Railpack builder image..."
-	podman_user_run podman build -f "${install_dir}/railpack-builder/Dockerfile" -t localhost/litepod-railpack-builder:rootless-v2 "${install_dir}/railpack-builder"
-fi
+prepare_railpack() {
+	if ! podman_user_run podman image exists localhost/litepod-railpack-builder:rootless-v2; then
+		printf '%s\n' "Building Railpack builder image..."
+		podman_user_run podman build -f "${install_dir}/railpack-builder/Dockerfile" -t localhost/litepod-railpack-builder:rootless-v2 "${install_dir}/railpack-builder"
+	fi
+}
 
 # Alpine ships no unprivileged sudo user, and the API reaches this host over SSH
 # as one. Creates it, unlocks it for key login (sshd refuses locked accounts) and
@@ -1984,7 +2150,8 @@ allow_local_journal_cleanup() {
 	rm -f -- "${rule}"
 }
 
-configure_local_console_ssh
+install_step "Prepare the build environment" prepare_railpack
+install_step "Set up the local console" configure_local_console_ssh
 
 use_caddy_sockets=false
 caddy_socket_activation_supported && use_caddy_sockets=true
@@ -2129,26 +2296,31 @@ if [[ "${use_caddy_sockets}" == true ]]; then
 	sed -i '/^  caddy:$/,/^$/d; /^      - caddy$/d' "${compose_file}"
 fi
 
-podman_user_run podman pull "${litepod_image_repo}:${litepod_image_tag}"
-podman_user_run podman-compose -f "${compose_file}" stop
-migrate_caddy_admin_socket
-podman_user_run podman-compose -f "${compose_file}" up -d --remove-orphans
-podman_user_run podman-compose -f "${compose_file}" ps
-if [[ "${use_caddy_sockets}" == true ]]; then
-	configure_caddy_socket_activation
-fi
-if [[ "${podman_mode}" == rootless ]]; then
-	configure_rootless_stack_service
-fi
+start_litepod_services() {
+	podman_user_run podman pull "${litepod_image_repo}:${litepod_image_tag}"
+	podman_user_run podman-compose -f "${compose_file}" stop
+	migrate_caddy_admin_socket
+	podman_user_run podman-compose -f "${compose_file}" up -d --remove-orphans
+	podman_user_run podman-compose -f "${compose_file}" ps
+	if [[ "${use_caddy_sockets}" == true ]]; then
+		configure_caddy_socket_activation
+	fi
+	if [[ "${podman_mode}" == rootless ]]; then
+		configure_rootless_stack_service
+	fi
+}
+
+install_step "Download and start Litepod" start_litepod_services
 
 reported_ip="$(grep -m1 '^LITEPOD_PUBLIC_IP=' "${env_file}" | cut -d= -f2-)"
 setup_token="$(grep -m1 '^SETUP_TOKEN=' "${env_file}" | cut -d= -f2- || true)"
-open_url="http://${reported_ip}/"
+ip_url="$(install_ip_url "${reported_ip}")/"
+open_url="${ip_url}"
 if [[ -n "${install_https_domain}" ]]; then
 	open_url="https://${install_https_domain}/"
 	if [[ ! -f "${install_dir}/.https-setup-ready" ]]; then
 		printf '%s\n' "Waiting for a trusted HTTPS certificate for ${install_https_domain}..."
-		wait_for_install_https "${install_https_domain}" || exit 1
+		install_step "Verify HTTPS" wait_for_install_https "${install_https_domain}"
 		touch "${install_dir}/.https-setup-ready"
 	else
 		open_url='Use the domain configured in System > Instance > General.'
@@ -2158,9 +2330,14 @@ fi
 
 printf '\n%s%s%s\n\n' "${c_green}" "Litepod is running." "${c_reset}"
 printf '  %-10s%s%s%s\n' "Open:" "${c_bold}" "${open_url}" "${c_reset}"
+printf '  %-10s%s\n' "Public IP:" "${reported_ip}"
+if [[ -n "${install_https_domain}" ]]; then
+	printf '  %-10s%s (use the HTTPS domain to open the dashboard)\n' "IP URL:" "${ip_url}"
+fi
 printf '  %-10s%s\n' "Version:" "${litepod_image_tag} (${requested_channel})"
 printf '  %-10s%s\n' "Files:" "${install_dir}"
 printf '  %-10s%s\n' "Docs:" "https://docs.litepod.sh"
+printf '\n%s\n' "Firewall: open inbound TCP 80 and 443, and UDP 443 (HTTP/3), in this server and in your provider's cloud firewall."
 
 # Not indented, so copying the whole line cannot add spaces to the token.
 if [[ -n "${setup_token}" ]]; then

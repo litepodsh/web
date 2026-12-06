@@ -323,4 +323,5 @@ if [ "$(sysctl -n kern.racct.enable 2>/dev/null || echo 0)" != 1 ]; then
 	printf '\nReboot once to turn on resource accounting (CPU and memory charts and limits).\n'
 fi
 printf '\nlitepod %s is running.\n' "${version}"
+printf 'Firewall: open inbound TCP %s and %s, and UDP %s (HTTP/3), in this server and in your provider'\''s cloud firewall.\n' "${http_port}" "${https_port}" "${https_port}"
 printf 'Open %s and finish setup with this token:\n\n    %s\n\n' "${public_url}" "$(env_value SETUP_TOKEN)"

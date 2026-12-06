@@ -331,4 +331,5 @@ done
 
 printf '\nlitepod %s is running (control panel only: OpenBSD has no Podman).\n' "${version}"
 printf 'Add a Linux server under Servers to deploy applications.\n'
+printf 'Firewall: open inbound TCP %s and %s, and UDP %s (HTTP/3), in this server and in your provider'\''s cloud firewall.\n' "${http_port}" "${https_port}" "${https_port}"
 printf 'Open %s and finish setup with this token:\n\n    %s\n\n' "${public_url}" "$(env_value SETUP_TOKEN)"
