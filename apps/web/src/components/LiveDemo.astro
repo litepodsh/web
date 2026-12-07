@@ -1,0 +1,178 @@
+---
+// The real demo (demo.litepod.sh) embedded in the landing. It sits behind a
+// click-to-load poster so the landing doesn't pay for the panel (SvelteKit app,
+// 3D models, analytics) until someone asks for it. The demo's mock auth accepts
+// any session, so pointing the frame at /home skips the login screen.
+//
+// The panel is a desktop UI: the frame renders it at a fixed desktop size and
+// scales it down to fit. On narrow screens the button just opens a new tab.
+import { links, locales } from "../data/landing.mjs";
+import ArrowChip from "./ArrowChip.astro";
+import MediaShot from "./MediaShot.astro";
+const copy = locales.en.liveDemo;
+const demoHome = `${links.demo}/home`;
+---
+
+<section id="live-demo" class="scroll-mt-24 py-16 sm:py-20" aria-labelledby="live-demo-title" data-live-demo>
+	<div class="mb-10 flex flex-wrap items-end justify-between gap-6" data-reveal>
+		<div>
+			<h2
+				id="live-demo-title"
+				class="text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.05] font-[560] tracking-[-.04em]"
+				data-i18n="liveDemo.title">
+				{copy.title}
+			</h2>
+			<p class="mt-6 max-w-[36rem] leading-[1.6] text-lp-muted" data-i18n="liveDemo.intro">
+				{copy.intro}
+			</p>
+		</div>
+	</div>
+
+	<div data-reveal style="--reveal-i: 1">
+		<div
+			class="overflow-hidden rounded-2xl border border-lp-ink/10 bg-lp-surface shadow-[0_2rem_4rem_-2rem_color-mix(in_oklch,var(--lp-shadow)_calc(14%*var(--lp-shadow-strength)),transparent)]">
+			<!-- Browser chrome -->
+			<div class="flex h-11 items-center gap-3 border-b border-lp-ink/8 bg-lp-deep/60 px-4">
+				<span class="flex gap-1.5" aria-hidden="true">
+					<span class="size-2.5 rounded-full bg-lp-ink/15"></span>
+					<span class="size-2.5 rounded-full bg-lp-ink/15"></span>
+					<span class="size-2.5 rounded-full bg-lp-ink/15"></span>
+				</span>
+				<span
+					class="mx-auto flex h-7 min-w-0 items-center gap-2 truncate rounded-full bg-lp-ink/6 px-4 font-mono text-xs text-lp-muted">
+					<svg viewBox="0 0 16 16" class="size-3 shrink-0 fill-none stroke-current stroke-[1.5]" aria-hidden="true">
+						<rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+						<path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+					</svg>
+					demo.litepod.sh
+				</span>
+				<span class="flex items-center gap-1">
+					<button
+						type="button"
+						data-ld-reset
+						hidden
+						class="h-7 rounded-full px-3 text-xs font-medium text-lp-muted transition-colors hover:bg-lp-ink/6 hover:text-lp-ink"
+						data-i18n="liveDemo.reset">
+						{copy.reset}
+					</button>
+					<a
+						href={demoHome}
+						target="_blank"
+						rel="noreferrer"
+						data-umami-event="demo-embed-newtab"
+						class="grid size-7 place-items-center rounded-full text-lp-muted transition-colors hover:bg-lp-ink/6 hover:text-lp-ink"
+						aria-label={copy.newTab}
+						data-i18n-aria="liveDemo.newTab"
+						title={copy.newTab}>
+						<svg viewBox="0 0 16 16" class="size-3.5 fill-none stroke-current stroke-[1.5]" aria-hidden="true">
+							<path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V13H3V4.5h3.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</a>
+				</span>
+			</div>
+
+			<!-- Stage: poster until launched, then the live frame. -->
+			<div class="relative aspect-[16/10] overflow-hidden" data-ld-stage>
+				<div class="absolute inset-0" data-ld-poster>
+					<div class="absolute inset-0 scale-[1.02] blur-[2px]" aria-hidden="true">
+						<MediaShot variant="home" caption="Litepod home" />
+					</div>
+					<div class="absolute inset-0 bg-lp-bg/45 backdrop-saturate-50"></div>
+					<div class="absolute inset-0 grid place-items-center p-6">
+						<div class="flex flex-col items-center gap-3 text-center">
+							<a
+								href={demoHome}
+								target="_blank"
+								rel="noreferrer"
+								data-ld-launch
+								data-umami-event="demo-embed-launch"
+								class="lp-btn-primary group inline-flex h-12 items-center gap-3 rounded-[.75rem] px-5 text-[.9375rem] font-semibold tracking-[-.015em] transition-transform duration-300 ease-lp hover:-translate-y-px active:scale-[.98]">
+								<svg viewBox="0 0 16 16" class="size-4 fill-current" aria-hidden="true">
+									<path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z" />
+								</svg>
+								<span data-i18n="liveDemo.launch">{copy.launch}</span>
+								<ArrowChip />
+							</a>
+							<p class="rounded-full bg-lp-bg/70 px-3 py-1 text-xs font-medium text-lp-muted" data-i18n="liveDemo.launchNote">
+								{copy.launchNote}
+							</p>
+						</div>
+					</div>
+				</div>
+
+				<div
+					class="absolute inset-0 hidden place-items-center bg-lp-surface text-sm text-lp-muted"
+					data-ld-loading
+					aria-live="polite">
+					<span class="flex items-center gap-2">
+						<svg viewBox="0 0 16 16" class="size-4 animate-spin fill-none stroke-current stroke-2" aria-hidden="true">
+							<path d="M8 2a6 6 0 1 1-6 6" stroke-linecap="round" />
+						</svg>
+						<span data-i18n="liveDemo.loading">{copy.loading}</span>
+					</span>
+				</div>
+			</div>
+		</div>
+		<p class="mt-4 text-center text-xs font-medium text-lp-muted" data-i18n="liveDemo.hint">{copy.hint}</p>
+	</div>
+</section>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-live-demo]");
+	if (root) setup(root);
+
+	function setup(root: HTMLElement) {
+		const stage = root.querySelector<HTMLElement>("[data-ld-stage]")!;
+		const poster = root.querySelector<HTMLElement>("[data-ld-poster]")!;
+		const loading = root.querySelector<HTMLElement>("[data-ld-loading]")!;
+		const launch = root.querySelector<HTMLAnchorElement>("[data-ld-launch]")!;
+		const reset = root.querySelector<HTMLButtonElement>("[data-ld-reset]")!;
+
+		// The panel's desktop layout; the frame is drawn at this size and scaled.
+		const FRAME_WIDTH = 1280;
+		// Below this the scaled panel is too small to use: open a new tab instead.
+		const MIN_INLINE_WIDTH = 720;
+
+		let frame: HTMLIFrameElement | null = null;
+
+		const fit = () => {
+			if (!frame) return;
+			const scale = Math.min(1, stage.clientWidth / FRAME_WIDTH);
+			frame.style.width = `${stage.clientWidth / scale}px`;
+			frame.style.height = `${stage.clientHeight / scale}px`;
+			frame.style.transform = `scale(${scale})`;
+		};
+
+		const mount = () => {
+			frame?.remove();
+			frame = document.createElement("iframe");
+			frame.src = launch.href;
+			frame.title = "Litepod live demo";
+			frame.allow = "clipboard-read; clipboard-write; fullscreen";
+			frame.referrerPolicy = "strict-origin-when-cross-origin";
+			frame.className = "absolute top-0 left-0 origin-top-left border-0 bg-lp-surface opacity-0 transition-opacity duration-500";
+			loading.classList.replace("hidden", "grid");
+			frame.addEventListener(
+				"load",
+				() => {
+					frame!.classList.remove("opacity-0");
+					loading.classList.replace("grid", "hidden");
+				},
+				{ once: true },
+			);
+			stage.append(frame);
+			fit();
+		};
+
+		launch.addEventListener("click", (event) => {
+			if (stage.clientWidth < MIN_INLINE_WIDTH) return; // let the link open a tab
+			event.preventDefault();
+			poster.remove();
+			reset.hidden = false;
+			mount();
+		});
+
+		reset.addEventListener("click", mount);
+		new ResizeObserver(fit).observe(stage);
+	}
+</script>

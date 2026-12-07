@@ -93,6 +93,17 @@ export const locales = {
     demoHint: "No sign-up. Enter with any username and password.",
     demoCta: "Open the demo",
     demoSecondary: "Read the docs",
+    liveDemo: {
+      title: "Don't take our word for it. Click around.",
+      intro:
+        "This is the real Litepod panel running right here, with sample data. Open a project, browse the templates, start a deploy. Nothing touches a server.",
+      launch: "Launch the live demo",
+      launchNote: "Loads the panel here · no sign-up",
+      loading: "Loading the panel…",
+      newTab: "Open in a new tab",
+      reset: "Reset",
+      hint: "Live demo · sample data, resets on reload",
+    },
     openSource: "Open source · Apache 2.0",
     deploy: {
       infisical: "Configure runtime secrets with Infisical",
@@ -244,6 +255,17 @@ export const locales = {
     demoHint: "Sin registro. Entra con cualquier usuario y contraseña.",
     demoCta: "Abrir la demo",
     demoSecondary: "Leer la documentación",
+    liveDemo: {
+      title: "No te lo contamos. Pruébalo.",
+      intro:
+        "Este es el panel real de Litepod corriendo aquí mismo, con datos de ejemplo. Abre un proyecto, explora las plantillas, lanza un deploy. Nada toca un servidor.",
+      launch: "Abrir la demo en vivo",
+      launchNote: "Carga el panel aquí · sin registro",
+      loading: "Cargando el panel…",
+      newTab: "Abrir en otra pestaña",
+      reset: "Reiniciar",
+      hint: "Demo en vivo · datos de ejemplo, se reinicia al recargar",
+    },
     openSource: "Open source · Apache 2.0",
     deploy: {
       infisical: "Configura secretos de runtime con Infisical",
