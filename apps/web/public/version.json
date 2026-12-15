@@ -2,15 +2,15 @@
   "channels": {
     "next": {
       "caddy": {
-        "released_at": "2026-11-14T04:06:15Z",
+        "released_at": "2026-11-09T21:09:04Z",
         "tag": "2.11.9"
       },
       "dragonfly": {
         "released_at": "2026-12-15T04:41:09Z",
         "tag": "v2.2.0"
       },
-      "released_at": "2026-12-15T16:00:45Z",
-      "version": "v0.3.46-next.2"
+      "released_at": "2026-12-15T18:45:47Z",
+      "version": "v0.3.46"
     },
     "stable": {
       "caddy": {
@@ -21,11 +21,11 @@
         "released_at": "2026-12-15T04:41:09Z",
         "tag": "v2.2.0"
       },
-      "released_at": "2026-12-15T04:41:09Z",
-      "version": "v0.3.45"
+      "released_at": "2026-12-15T18:45:47Z",
+      "version": "v0.3.46"
     }
   },
-  "released_at": "2026-12-15T04:41:09Z",
+  "released_at": "2026-12-15T18:45:47Z",
   "schema": 1,
-  "version": "v0.3.45"
+  "version": "v0.3.46"
 }
