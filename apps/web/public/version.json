@@ -6,8 +6,8 @@
         "tag": "2.11.9"
       },
       "dragonfly": {
-        "released_at": "2026-11-14T04:06:15Z",
-        "tag": "v2.1.0"
+        "released_at": "2026-12-15T04:41:09Z",
+        "tag": "v2.2.0"
       },
       "released_at": "2026-12-05T23:02:28Z",
       "version": "v0.3.44-next.5"
@@ -18,14 +18,14 @@
         "tag": "2.11.9"
       },
       "dragonfly": {
-        "released_at": "2026-11-09T21:09:04Z",
-        "tag": "v2.1.0"
+        "released_at": "2026-12-15T04:41:09Z",
+        "tag": "v2.2.0"
       },
-      "released_at": "2026-12-05T23:06:15Z",
-      "version": "v0.3.44"
+      "released_at": "2026-12-15T04:41:09Z",
+      "version": "v0.3.45"
     }
   },
-  "released_at": "2026-12-05T23:06:15Z",
+  "released_at": "2026-12-15T04:41:09Z",
   "schema": 1,
-  "version": "v0.3.44"
+  "version": "v0.3.45"
 }
