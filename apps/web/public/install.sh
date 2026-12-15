@@ -1050,7 +1050,8 @@ compose_file="${install_dir}/podman-compose-prod.yml"
 # variables (litepod_image_tag, caddy_image_tag, dragonfly_image_tag).
 litepod_version_manifest_url="$(select_manifest_url "${env_file}")"
 stable_tag_re='^v[0-9]+\.[0-9]+\.[0-9]+$'
-next_tag_re='^v[0-9]+\.[0-9]+\.[0-9]+-next\.[0-9]+$'
+# Next serves the Stable release until a newer -next.N is published.
+next_tag_re='^v[0-9]+\.[0-9]+\.[0-9]+(-next\.[0-9]+)?$'
 core_tag_re='^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'
 
 validate_core_tag() {

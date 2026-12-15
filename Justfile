@@ -31,6 +31,8 @@ docs-clean:
 #   caddy              -> channels.<canal>.caddy.tag
 #
 # Para litepod en stable tambien se actualiza el version/released_at de nivel raiz.
+# Next nunca queda detras de stable: tras un bump de stable, si su version no es mas nueva,
+# copia la entrada completa de stable (litepod, caddy y dragonfly).
 # litepod se normaliza SIEMPRE con una "v" inicial (las tags de docker.io/litepod/litepod
 # son v0.1.67, y install.sh valida ^v[0-9]+\.[0-9]+\.[0-9]+$). dfly/caddy se escriben
 # tal cual los pases (dragonfly usa "v", caddy no).
@@ -74,6 +76,10 @@ _bump channel component version:
         version="v${version}"
     fi
 
+    # v1.2.3 ordena despues de v1.2.3-next.N.
+    version_key='def key: capture("^v(?<a>[0-9]+)[.](?<b>[0-9]+)[.](?<c>[0-9]+)(-next[.](?<n>[0-9]+))?$")
+        | [(.a, .b, .c | tonumber), (if .n then 0 else 1 end), (.n // "0" | tonumber)]; '
+
     # Antes de escribir: la version debe existir donde la descargan los instaladores y el
     # actualizador, para que un error de tipeo o un release incompleto no se publique.
     fail() { echo "no se publica: $*" >&2; exit 1; }
@@ -86,6 +92,10 @@ _bump channel component version:
         version)
             if [ "$channel" = stable ]; then re='^v[0-9]+\.[0-9]+\.[0-9]+$'; else re='^v[0-9]+\.[0-9]+\.[0-9]+-next\.[0-9]+$'; fi
             [[ "$version" =~ $re ]] || fail "$version no es un tag de $channel"
+            if [ "$channel" = next ]; then
+                jq -e --arg v "$version" "$version_key"'($v | key) > (.channels.stable.version | key)' "$file" >/dev/null ||
+                    fail "$version no es mas nueva que stable"
+            fi
             hub_tag litepod/litepod "$version"
             assets="$(curl -fsS "https://api.github.com/repos/litepodsh/litepod/releases/tags/$version" | jq -r '.assets[].name')" ||
                 fail "no hay release de GitHub $version"
@@ -122,8 +132,16 @@ _bump channel component version:
             | .channels[$c][$k].released_at = $now
         ' "$file" >"$tmp"
     fi
+    if [ "$channel" = stable ]; then
+        jq -S "$version_key"'
+            if (.channels.next.version | key) > (.channels.stable.version | key) then .
+            else .channels.next = .channels.stable end
+        ' "$tmp" >"$tmp.next"
+        mv "$tmp.next" "$tmp"
+    fi
     mv "$tmp" "$file"
     echo "version.json: $channel/$component -> $version ($now)"
+    echo "next: $(jq -r .channels.next.version "$file")"
 
     # Commit solo de version.json (lo demas pendiente no entra) y push: el push a main despliega litepod.sh.
     case "$key" in version) name=litepod ;; *) name="$key" ;; esac
