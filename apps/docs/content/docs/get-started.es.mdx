@@ -49,6 +49,8 @@ Caddy emite y renueva el certificado. El instalador muestra la URL HTTPS y el to
 
 Usa `--next` para elegir el canal Next y `--stable` para volver al canal Stable en una instalación existente. Next ofrece versiones preliminares mientras hay cambios por probar y la versión Stable cuando ya se publicaron. La opción `--wipe` solicita una reinstalación destructiva y requiere confirmación. Ejecuta el instalador con `--help` para ver los parámetros disponibles.
 
+**SSH inverso opcional.** Para conectar servidores detrás de NAT, activa [SSH inverso](/es/servers#servidores-sin-ssh-entrante-túnel-inverso) en **Sistema → Instancia → General**. Permite la entrada TCP 2222 solo en el host de Litepod. Las instalaciones existentes pueden activarlo tras actualizar sin editar `.env`.
+
 ### Alpine Linux
 
 Alpine no trae `bash`, que el instalador necesita, así que instálalo primero. Alpine no tiene systemd, por lo que Litepod corre con Podman rootful bajo OpenRC: ejecuta el instalador como `root`, porque no hay `sudo` por defecto.

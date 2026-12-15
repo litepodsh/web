@@ -23,6 +23,7 @@
 #   curl -fsSL https://litepod.sh/install.sh | sudo bash       # prompts rootless/rootful
 #   curl -fsSL https://litepod.sh/install.sh | sudo LITEPOD_MODE=rootful bash
 #   curl -fsSL https://litepod.sh/install.sh | bash -s -- --next
+#   curl -fsSL https://litepod.sh/install.sh | LITEPOD_REVERSE_SSH_HOST=panel.example.com bash
 #   curl -fsSL https://litepod.sh/install.sh | bash -s -- --wipe
 set -euo pipefail
 
@@ -1891,6 +1892,13 @@ upsert_env_value() {
 	fi
 }
 
+if [[ -n "${LITEPOD_REVERSE_SSH_HOST+x}" ]]; then
+	if [[ -n "${LITEPOD_REVERSE_SSH_HOST}" && ! "${LITEPOD_REVERSE_SSH_HOST}" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; then
+		echo 'LITEPOD_REVERSE_SSH_HOST must be a hostname or IPv4 address.' >&2
+		exit 1
+	fi
+	upsert_env_value LITEPOD_REVERSE_SSH_HOST "${LITEPOD_REVERSE_SSH_HOST}"
+fi
 upsert_env_value LITEPOD_IMAGE_REPO "${litepod_image_repo}"
 upsert_env_value LITEPOD_IMAGE_TAG "${litepod_image_tag}"
 upsert_env_value LITEPOD_UPDATE_CHANNEL "${requested_channel}"
@@ -2220,6 +2228,7 @@ services:
     image: \${LITEPOD_IMAGE_REPO:-docker.io/litepod/litepod}:\${LITEPOD_IMAGE_TAG:-${litepod_image_tag}}
     container_name: litepod-api
     environment:
+      LITEPOD_REVERSE_SSH_HOST: \${LITEPOD_REVERSE_SSH_HOST:-}
       APP_ENV: production
       PORT: "6001"
       UI_DIST_PATH: /app/ui
@@ -2339,6 +2348,8 @@ printf '  %-10s%s\n' "Version:" "${litepod_image_tag} (${requested_channel})"
 printf '  %-10s%s\n' "Files:" "${install_dir}"
 printf '  %-10s%s\n' "Docs:" "https://docs.litepod.sh"
 printf '\n%s\n' "Firewall: open inbound TCP 80 and 443, and UDP 443 (HTTP/3), in this server and in your provider's cloud firewall."
+
+printf '%s\n' "Optional Reverse SSH: System > Instance > General. Use a direct hostname or IPv4 address and allow inbound TCP 2222 on this host only when enabled."
 
 # Not indented, so copying the whole line cannot add spaces to the token.
 if [[ -n "${setup_token}" ]]; then

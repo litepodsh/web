@@ -41,42 +41,29 @@ Litepod Cloud usa **edge público**. **Relay privado** y **solo privado** están
 
 ## Servidores sin SSH entrante (túnel inverso)
 
-Normalmente Litepod abre la conexión SSH hacia el servidor. Si el servidor no puede aceptarla, porque tiene IP dinámica, está detrás de NAT o mantiene cerrados todos los puertos entrantes, el servidor puede abrir la conexión. Un túnel SSH inverso del servidor al host de Litepod publica el puerto SSH del servidor en el loopback del host de Litepod, y Litepod se conecta a través de él. La fijación de huella funciona igual: Litepod sigue verificando la clave de host del propio servidor. Solo en Litepod autoalojado.
+Con **SSH inverso** en Litepod autoalojado puedes conectar un servidor Linux detrás de NAT o CGNAT, con IP dinámica o con todos los puertos de entrada cerrados. El servidor remoto inicia la conexión. Las conexiones SSH directas y los túneles manuales existentes siguen funcionando.
 
-1. **En el host de Litepod**, crea un usuario para el túnel (por ejemplo `tunnel`). En su `~/.ssh/authorized_keys`, agrega la clave que usará el servidor, limitada a un solo puerto reenviado:
+### Activa el receptor una vez
 
-   ```text
-   restrict,port-forwarding,permitlisten="127.0.0.1:2201" ssh-ed25519 AAAA... web-01
-   ```
+1. Actualiza Litepod a **v0.3.46-next.2** en Next o **v0.3.46** en Stable, o a una versión posterior. Si ya tienes Litepod, puedes actualizar desde el panel sin reinstalar.
+2. En el **host de Litepod**, permite la entrada por **TCP 2222** en el firewall del equipo y en el del proveedor. Usa un registro DNS que apunte directamente al host o su IPv4 accesible. Si el panel utiliza un proxy HTTP, crea un registro independiente en modo solo DNS, por ejemplo `ssh.example.com`.
+3. Como administrador del sistema, abre **Sistema → Instancia → General → SSH inverso**. Escribe el dominio o la IPv4 sin protocolo, ruta ni puerto y pulsa **Activar SSH inverso**. El panel conserva la configuración entre actualizaciones. En Podman, Litepod inicia un contenedor independiente para publicar ese puerto sin reiniciar la API.
 
-   Asigna a cada servidor su propio puerto (2201, 2202, ...).
+El receptor viene desactivado. Para automatizar una instalación en Linux puedes usar `curl -fsSL https://litepod.sh/install.sh | LITEPOD_REVERSE_SSH_HOST=ssh.example.com bash`. La configuración guardada en el panel tiene prioridad sobre la variable de entorno.
 
-2. **En el servidor**, crea la clave (`ssh-keygen -t ed25519 -f /root/.ssh/litepod-tunnel -N ""`), conéctate una vez con `ssh -i /root/.ssh/litepod-tunnel tunnel@litepod.example.com` para aceptar la huella del host de Litepod y mantén el túnel activo con systemd en `/etc/systemd/system/litepod-tunnel.service`:
+### Conecta cada servidor remoto
 
-   ```ini
-   [Unit]
-   Description=Reverse SSH tunnel to Litepod
-   Wants=network-online.target
-   After=network-online.target
+El remoto necesita Bash, systemd, el cliente OpenSSH y un servidor SSH que acepte acceso con llave en `127.0.0.1:22`. Permite la salida TCP 2222 hacia Litepod y el acceso saliente habitual para descargar paquetes e imágenes. Para Podman rootless, usa un usuario dedicado con sudo sin contraseña.
 
-   [Service]
-   ExecStart=/usr/bin/ssh -N -i /root/.ssh/litepod-tunnel -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -R 127.0.0.1:2201:localhost:22 tunnel@litepod.example.com
-   Restart=always
-   RestartSec=10
+1. Abre **Servidores → Conectar servidor → SSH inverso**. Escribe un nombre y un usuario SSH existente. Elige **Relay privado** para publicar dominios a través de Litepod o **Solo privado** para servicios internos y servidores de compilación.
+2. Revisa y copia el script. Ejecútalo en el remoto con ese usuario en los próximos diez minutos. Mantenlo en privado. Si caduca, genera otro. El script instala la llave pública de administración de Litepod y crea una llave independiente para el túnel y un servicio de systemd.
+3. Pulsa **Probar conexión**. Compara la huella con la que imprimió el script antes de confirmarla. Continúa con la instalación de Podman.
 
-   [Install]
-   WantedBy=multi-user.target
-   ```
+### Diagnóstico y eliminación
 
-   Inícialo con `systemctl enable --now litepod-tunnel`.
+Si falta la opción, revisa la versión y la configuración de la instancia. Si falla la activación, comprueba que el puerto TCP 2222 esté libre en el host de Litepod. Si falla la conexión, revisa el DNS, el firewall y el servicio remoto con `systemctl status litepod-tunnel-<id-del-servidor>.service`. El servicio reintenta la conexión tras un corte y arranca al reiniciar.
 
-3. **En Litepod**, ve a **Servidores → Conectar servidor** y escribe el túnel como dirección SSH:
-   - **Host SSH:** `host.containers.internal` en una instalación estándar, donde Litepod se ejecuta en un contenedor. Usa `127.0.0.1` si Litepod se ejecuta de forma nativa, como en OpenBSD.
-   - **Puerto SSH:** el puerto del túnel, `2201` en este ejemplo.
-
-   Sigue como con cualquier servidor: instala la clave pública de Litepod para el usuario SSH y verifica la huella.
-
-Elige **relay privado** para servir dominios públicos a través del Caddy de Litepod sin abrir ningún puerto en el servidor, o **solo privado** para servicios internos. **Edge público** sigue necesitando los puertos 80 y 443 abiertos en el servidor. Mientras el túnel esté caído, el servidor aparece sin conexión y vuelve cuando el túnel se reconecta.
+Eliminar el servidor en Litepod revoca el acceso del túnel. En el remoto, detén y desactiva el servicio con `sudo systemctl disable --now litepod-tunnel-<id-del-servidor>.service`. Elimina su archivo de unidad de `/etc/systemd/system/`, ejecuta `sudo systemctl daemon-reload` y elimina el directorio correspondiente `~/.ssh/litepod-<id-del-servidor>` y la llave de administración de `~/.ssh/authorized_keys`. Conserva las demás llaves. Antes de desactivar el receptor o cambiar su dirección, elimina los servidores registrados por SSH inverso. Cierra TCP 2222 al desactivarlo.
 
 ## Grupos de servidores
 
