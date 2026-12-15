@@ -51,12 +51,72 @@ Usa `--next` para elegir el canal Next y `--stable` para volver al canal Stable 
 
 **SSH inverso opcional.** Para conectar servidores detrás de NAT, activa [SSH inverso](/es/servers#servidores-sin-ssh-entrante-túnel-inverso) en **Sistema → Instancia → General**. Permite la entrada TCP 2222 solo en el host de Litepod. Las instalaciones existentes pueden activarlo tras actualizar sin editar `.env`.
 
-### Alpine Linux
+### Debian, Ubuntu y Linux Mint
 
-Alpine no trae `bash`, que el instalador necesita, así que instálalo primero. Alpine no tiene systemd, por lo que Litepod corre con Podman rootful bajo OpenRC: ejecuta el instalador como `root`, porque no hay `sudo` por defecto.
+Funciona en Debian 12, Ubuntu 24.04, Linux Mint 22 y versiones posteriores, y en otras distribuciones basadas en ellas. Ubuntu 22.04 y Linux Mint 21 no incluyen el paquete `podman-compose`, así que actualízalas primero.
+
+Ejecuta estos comandos con un usuario normal que tenga `sudo`, no como `root`:
 
 ```bash
-apk add bash curl
+sudo apt update
+sudo apt install -y curl python3
+curl -fsSL https://litepod.sh/install.sh | bash
+```
+
+Si `ufw` está activo, abre los puertos web:
+
+```bash
+sudo ufw allow 80,443/tcp
+sudo ufw allow 443/udp
+```
+
+### Fedora
+
+Ejecuta estos comandos con un usuario normal que tenga `sudo`, no como `root`. Fedora activa SELinux, que impide a los contenedores acceder al socket de Podman que Litepod usa para administrar tus aplicaciones. Antes de instalar, desactiva las etiquetas de SELinux para los contenedores de este usuario:
+
+```bash
+mkdir -p ~/.config/containers/containers.conf.d
+printf '[containers]\nlabel = false\n' > ~/.config/containers/containers.conf.d/60-litepod-selinux.conf
+```
+
+<Callout type="warn">
+Esto quita el aislamiento de SELinux a todos los contenedores que ejecute este usuario, incluidas tus aplicaciones. SELinux sigue activo en el resto del sistema y los contenedores siguen siendo rootless.
+</Callout>
+
+Después instala Litepod:
+
+```bash
+sudo dnf install -y curl python3
+curl -fsSL https://litepod.sh/install.sh | bash
+```
+
+Si `firewalld` está activo, como ocurre por defecto en Fedora Server, abre los puertos web:
+
+```bash
+sudo firewall-cmd --permanent --add-service=http --add-service=https --add-port=443/udp
+sudo firewall-cmd --reload
+```
+
+### Arch Linux
+
+Estos pasos también sirven para distribuciones basadas en Arch, como Manjaro y EndeavourOS. Ejecútalos con un usuario normal que tenga `sudo`, no como `root`. Primero actualiza todo el sistema, porque Arch no admite actualizaciones parciales:
+
+```bash
+sudo pacman -Syu --needed curl python
+```
+
+Si la actualización instaló un kernel nuevo, reinicia antes de continuar. Después instala Litepod:
+
+```bash
+curl -fsSL https://litepod.sh/install.sh | bash
+```
+
+### Alpine Linux
+
+Alpine no trae `bash` ni `python3`, que el instalador necesita, así que instálalos primero. Alpine no tiene systemd, por lo que Litepod corre con Podman rootful bajo OpenRC: ejecuta el instalador como `root`, porque no hay `sudo` por defecto.
+
+```bash
+apk add bash curl python3
 curl -fsSL https://litepod.sh/install.sh | bash
 ```
 
