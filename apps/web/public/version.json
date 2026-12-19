@@ -9,8 +9,8 @@
         "released_at": "2026-12-15T04:41:09Z",
         "tag": "v2.2.0"
       },
-      "released_at": "2026-12-19T18:15:44Z",
-      "version": "v0.3.47-next.4"
+      "released_at": "2026-12-19T18:50:57Z",
+      "version": "v0.3.47"
     },
     "stable": {
       "caddy": {
@@ -21,11 +21,11 @@
         "released_at": "2026-12-15T04:41:09Z",
         "tag": "v2.2.0"
       },
-      "released_at": "2026-12-15T18:45:47Z",
-      "version": "v0.3.46"
+      "released_at": "2026-12-19T18:50:57Z",
+      "version": "v0.3.47"
     }
   },
-  "released_at": "2026-12-15T18:45:47Z",
+  "released_at": "2026-12-19T18:50:57Z",
   "schema": 1,
-  "version": "v0.3.46"
+  "version": "v0.3.47"
 }
