@@ -2349,7 +2349,7 @@ printf '  %-10s%s\n' "Files:" "${install_dir}"
 printf '  %-10s%s\n' "Docs:" "https://docs.litepod.sh"
 printf '\n%s\n' "Firewall: open inbound TCP 80 and 443, and UDP 443 (HTTP/3), in this server and in your provider's cloud firewall."
 
-printf '%s\n' "Optional Reverse SSH: System > Instance > General. Use a direct hostname or IPv4 address and allow inbound TCP 2222 on this host only when enabled."
+printf '%s\n' "Optional Reverse SSH: System > Instance > General. Use a direct hostname or IPv4 address and allow inbound TCP on the port shown there (7022 by default) only when enabled."
 
 # Not indented, so copying the whole line cannot add spaces to the token.
 if [[ -n "${setup_token}" ]]; then
