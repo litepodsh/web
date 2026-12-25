@@ -638,6 +638,21 @@ warn_unless_stopped_boot_support() {
 	return 0
 }
 
+# pasta releases before 2026-05-07 keep dead connections forever, and a new connection that
+# reuses one of their ports gets no answer (https://bugs.passt.top/show_bug.cgi?id=179).
+# Takes the helper rootless Podman uses and its version, as `podman info` prints them.
+warn_outdated_pasta() {
+	local network="${1%%$'\n'*}"
+	[[ "${network}" == 'pasta '* ]] || return 0
+	[[ "${network}" =~ (20[0-9]{2})[_.-]?([0-9]{2})[_.-]?([0-9]{2}) ]] || return 0
+	if (( 10#${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[3]} < 20260507 )); then
+		printf '%s\n' "Warning: this server's pasta (package passt) is older than 2026-05-07 and keeps dead connections forever." \
+			'After some days, containers start to time out at random when they call a domain on this same server (Git clones, webhooks, monitors).' \
+			'Install a newer passt package and reboot. If this release of the distribution has none, a newer one does: Ubuntu 26.10 and Debian 13 backports ship it.' >&2
+	fi
+	return 0
+}
+
 should_run_installer_main() {
 	local script_source="$1" argv_zero="$2"
 	[[ -z "${script_source}" || "${script_source}" == "${argv_zero}" ]]
@@ -1820,6 +1835,9 @@ else
 	boot_exec_start="$(podman_user_run systemctl --user show podman-restart.service --property=ExecStart --value 2>/dev/null || true)"
 fi
 is_alpine || warn_unless_stopped_boot_support "${boot_exec_start}"
+if [[ "${podman_mode}" == rootless ]]; then
+	warn_outdated_pasta "$(podman_user_run podman info --format '{{.Host.RootlessNetworkCmd}} {{.Host.Pasta.Version}}' 2>/dev/null || true)"
+fi
 
 if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]]; then
 	# Explicit text and background colors, so they read the same on light and dark terminals.
